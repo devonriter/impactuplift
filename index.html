@@ -36,6 +36,7 @@
   .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .9rem; font-weight: 700; border: 2px solid; }
   .pending { color: #92400e; border-color: #92400e; background: #fef3c7; }
   .approved { color: #166534; border-color: #166534; background: #dcfce7; }
+  .declined { color: #991b1b; border-color: #991b1b; background: #fee2e2; }
   .msg { font-weight: 600; color: #166534; }
   .badges { display: grid; gap: 8px; grid-template-columns: 1fr; }
   @media (min-width: 600px) { .badges { grid-template-columns: 1fr 1fr; } }
@@ -49,8 +50,7 @@
 <body>
   <h1>Fundraiser Hub</h1>
   <div class="notice" role="note">
-    <strong>Practice version.</strong> Everything here is sample information. No money is collected, nothing is sent
-    to anyone, and progress is saved only in this browser. Please do not type real phone numbers, emails, addresses or last names.
+    <strong>Practice version.</strong> Everything here is sample information. No money is collected, no real email is sent, and progress is saved only in this browser. Please do not type real phone numbers, emails, addresses or last names (use a made-up teacher email like teacher@example.org).
   </div>
   <div id="app"></div>
 
@@ -101,10 +101,10 @@
 
   var state = load();
   function fresh() {
-    return { started: false, step: 0, partner: '', idea: '', plan: {}, tasks: [], approved: false, submitted: false, report: {} };
+    return { started: false, step: 0, partner: '', idea: '', plan: {}, tasks: [], approved: false, approval: 'none', teacherEmail: '', submitted: false, report: {} };
   }
   function load() {
-    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return Object.assign(fresh(), s); } catch (e) {}
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') { var f = Object.assign(fresh(), s); if (!s.approval) f.approval = f.approved ? 'approved' : 'none'; f.approved = f.approval === 'approved'; return f; } } catch (e) {}
     return fresh();
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -212,12 +212,56 @@
     upd(); box.appendChild(status);
     return box;
   }
+  var STATUS_TEXT = { none: 'Not requested yet', pending: 'Approval Pending', approved: 'Approved', declined: 'Declined' };
+  function setApproval(v) {
+    state.approval = v; state.approved = v === 'approved';
+    if (!state.approved) state.tasks = [];
+    save(); render();
+  }
+  function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+  function emailText() {
+    var pl = state.plan, pn = (find(PARTNERS, state.partner) || {}).name || '';
+    return ['Fundraiser name: ' + pl.name, 'Nonprofit partner: ' + pn, 'Date: ' + pl.date, 'Location: ' + pl.location,
+      'Goal: ' + pl.goal, 'Materials: ' + pl.materials, 'Promotion: ' + pl.promo, '', 'Options: [ Approve ]   [ Decline ]'].join('\n');
+  }
   function stepRun() {
     var box = h('div', {}, [h('h2', { text: 'Step 4: Run your fundraiser' })]);
-    box.appendChild(h('div', { class: 'card' }, [
-      h('h3', {}, ['Teacher approval: ', h('span', { class: 'pill ' + (state.approved ? 'approved' : 'pending'), text: state.approved ? 'Approved (sample)' : 'Approval pending' })]),
-      h('p', { text: state.approved ? 'This is a sample approval for the demo only.' : 'You must get teacher approval before you start your real fundraiser. The app never approves it for you.' })
+    var ap = state.approval;
+    box.appendChild(h('div', { class: 'card', 'aria-live': 'polite' }, [
+      h('h3', {}, ['Teacher approval: ', h('span', { class: 'pill ' + (ap === 'approved' ? 'approved' : ap === 'declined' ? 'declined' : 'pending'), text: STATUS_TEXT[ap] })]),
+      h('p', { text: ap === 'approved' ? 'Your teacher approved this fundraiser. The checklist is open.'
+        : ap === 'declined' ? 'Your teacher declined this fundraiser. Update your plan in Step 3, then request approval again.'
+        : ap === 'pending' ? 'Waiting for your teacher to decide. The checklist stays locked until then.'
+        : 'You must get teacher approval before you start your real fundraiser. The app never approves it for you.' })
     ]));
+
+    if (ap !== 'approved') {
+      var form = h('div', { class: 'card' }, [h('h3', { text: 'Ask your teacher' })]);
+      var em = h('input', { id: 'teacher-email', type: 'email', autocomplete: 'off', placeholder: 'teacher@example.org' });
+      em.value = state.teacherEmail || '';
+      var msg = h('p', { class: 'msg', 'aria-live': 'polite' });
+      em.addEventListener('input', function () { state.teacherEmail = em.value; save(); });
+      form.appendChild(h('label', { for: 'teacher-email', text: 'Teacher Email Address' }));
+      form.appendChild(em);
+      form.appendChild(h('p', { class: 'small', text: 'You only type your teacher\'s email. We never ask for yours.' }));
+      form.appendChild(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'primary', text: ap === 'pending' ? 'Request Approval again' : 'Request Approval',
+        onclick: function () {
+          if (!state.partner || !planDone()) { msg.textContent = 'Finish Step 1 (partner) and Step 3 (every plan box) first, so your teacher sees the whole plan.'; return; }
+          if (!validEmail(em.value.trim())) { msg.textContent = 'Please type a full email address, like name@school.org.'; return; }
+          state.teacherEmail = em.value.trim(); setApproval('pending');
+        } })]));
+      form.appendChild(msg);
+      box.appendChild(form);
+    }
+
+    if (ap === 'pending' || ap === 'declined') {
+      box.appendChild(h('div', { class: 'card' }, [
+        h('h3', { text: 'What your teacher\'s email says' }),
+        h('p', { class: 'small', text: 'To: ' + (state.teacherEmail || '') }),
+        h('pre', { style: 'white-space:pre-wrap;font-family:inherit;margin:0', text: emailText() })
+      ]));
+    }
+
     var list = h('div', {});
     TASKS.forEach(function (t, i) {
       var id = 'task-' + i;
@@ -228,13 +272,20 @@
       var extra = i === 0 ? ' (done by your teacher, not by you)' : (!state.approved ? ' (locked until approved)' : '');
       list.appendChild(h('label', { class: 'check', for: id }, [cb, h('span', { text: t + extra })]));
     });
+    box.appendChild(h('h3', { text: 'Implementation checklist' }));
     box.appendChild(list);
-    box.appendChild(h('div', { class: 'demo' }, [
-      h('strong', { text: 'Prototype demo only' }),
-      h('p', { class: 'small', text: 'There is no teacher account yet. To show how approval would look, this switch pretends a teacher approved sample information. In the real version only a teacher can do this.' }),
-      h('button', { type: 'button', text: state.approved ? 'Reset to approval pending' : 'Show a sample approval',
-        onclick: function () { state.approved = !state.approved; if (!state.approved) { state.tasks = []; } save(); render(); } })
-    ]));
+
+    var demo = h('div', { class: 'demo' }, [
+      h('strong', { text: 'Prototype demo only: pretend to be the teacher' }),
+      h('p', { class: 'small', text: 'This practice version cannot send real email or hear back from a teacher, because the site has no server yet. These buttons show what the teacher\'s Approve and Decline choices would do. In the real version only the teacher can use them.' })
+    ]);
+    var row = h('div', { class: 'row' }, [
+      h('button', { type: 'button', class: 'green', text: 'Approve (sample)', disabled: ap !== 'pending', onclick: function () { setApproval('approved'); } }),
+      h('button', { type: 'button', text: 'Decline (sample)', disabled: ap !== 'pending', onclick: function () { setApproval('declined'); } }),
+      h('button', { type: 'button', text: 'Reset', onclick: function () { setApproval('none'); } })
+    ]);
+    demo.appendChild(row);
+    box.appendChild(demo);
     return box;
   }
   function stepPoints() {
