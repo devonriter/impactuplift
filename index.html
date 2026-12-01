@@ -178,6 +178,7 @@
       var sel = state.partner === p.id;
       box.appendChild(h('div', { class: 'card' + (sel ? ' sel' : '') }, [
         h('h3', { text: p.name }), h('p', { text: p.text }), h('p', { class: 'small', text: p.needs }),
+        h('p', {}, [h('a', { href: '/partners.html#' + (p.id === 'bwd' ? 'better-way-detroit' : 'drmm'), text: 'Learn about ' + p.name + ' (history, mission, how to help)' })]),
         h('button', { type: 'button', class: sel ? 'green' : 'primary', 'aria-pressed': sel, text: sel ? 'Selected ✓' : 'Choose ' + p.name,
           onclick: function () { state.partner = p.id; save(); render(); } })
       ]));
@@ -286,7 +287,8 @@
     if (!state.started) {
       app.appendChild(h('div', {}, [
         h('p', { text: 'Organize a fundraiser for Better Way Detroit or Detroit Rescue Mission Ministries. We will guide you through five steps, from picking a partner to earning points and badges.' }),
-        h('button', { type: 'button', class: 'big', text: 'RUN FUNDRAISER', onclick: function () { state.started = true; save(); render(); } })
+        h('button', { type: 'button', class: 'big', text: 'RUN FUNDRAISER', onclick: function () { state.started = true; save(); render(); } }),
+        h('p', {}, [h('a', { class: 'btn', style: 'display:inline-flex;align-items:center;text-decoration:none', href: '/partners.html', text: 'Learn about our partners' })])
       ]));
       return;
     }
