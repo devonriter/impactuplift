@@ -1,4 +1,7 @@
 {
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "public": ".",
     "ignore": [
@@ -11,7 +14,8 @@
       "**/.*/**",
       "**/node_modules/**",
       "LICENSE",
-      "CONTRIBUTING.md"
+      "CONTRIBUTING.md",
+      "firestore.rules"
     ],
     "headers": [
       {
