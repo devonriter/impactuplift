@@ -83,7 +83,7 @@
   var PLAN_FIELDS = [
     ['name', 'Fundraiser name', 'text'], ['goal', 'Fundraising goal (example: $200 or 50 cans)', 'text'],
     ['date', 'Date', 'date'], ['location', 'Location', 'text'],
-    ['team', 'Team members (first names) and responsibilities', 'textarea'],
+    ['roles', 'Jobs and how many people on each (example: Promotion: 2 people, Setup: 3 people)', 'textarea'],
     ['materials', 'Materials needed', 'textarea'], ['promo', 'Promotion plan', 'textarea']
   ];
   var REPORT_FIELDS = [
@@ -104,7 +104,7 @@
     return { started: false, step: 0, partner: '', idea: '', plan: {}, tasks: [], approved: false, approval: 'none', teacherEmail: '', submitted: false, report: {} };
   }
   function load() {
-    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') { var f = Object.assign(fresh(), s); if (!s.approval) f.approval = f.approved ? 'approved' : 'none'; f.approved = f.approval === 'approved'; return f; } } catch (e) {}
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') { var f = Object.assign(fresh(), s); if (!s.approval) f.approval = f.approved ? 'approved' : 'none'; f.approved = f.approval === 'approved'; if (f.plan && typeof f.plan === 'object') delete f.plan.team; else f.plan = {}; return f; } } catch (e) {}
     return fresh();
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -124,7 +124,7 @@
   function find(list, id) { return list.filter(function (x) { return x.id === id; })[0]; }
   function taskDone(i) { return !!state.tasks[i]; }
   function planDone() {
-    return ['name', 'goal', 'date', 'location', 'team', 'materials', 'promo'].every(function (k) { return (state.plan[k] || '').trim(); });
+    return ['name', 'goal', 'date', 'location', 'roles', 'materials', 'promo'].every(function (k) { return (state.plan[k] || '').trim(); });
   }
   // A task counts only if teacher approval is in place (task 0 is approval itself).
   function canTick(i) { return i === 0 ? false : state.approved; }
@@ -199,7 +199,7 @@
   }
   function stepPlan() {
     var box = h('div', {}, [h('h2', { text: 'Step 3: Plan your fundraiser' }),
-      h('p', { class: 'small', text: 'Your answers save in this browser as you type. Use first names only.' })]);
+      h('p', { class: 'small', text: 'Your answers save in this browser as you type. Do not type names. Write jobs and how many people, like "Promotion: 2 people".' })]);
     var status = h('p', { class: 'msg', 'aria-live': 'polite' });
     function upd() { status.textContent = planDone() ? 'Plan complete! You earned the Fundraiser Planner points.' : 'Fill in every box to complete your plan.'; }
     PLAN_FIELDS.forEach(function (f) {
@@ -221,7 +221,7 @@
   function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
   function emailText() {
     var pl = state.plan, pn = (find(PARTNERS, state.partner) || {}).name || '';
-    return ['Fundraiser name: ' + pl.name, 'Nonprofit partner: ' + pn, 'Date: ' + pl.date, 'Location: ' + pl.location,
+    return ['Fundraiser name: ' + pl.name, 'Nonprofit partner: ' + pn, 'Date: ' + pl.date, 'Location: ' + pl.location, 'Jobs: ' + pl.roles,
       'Goal: ' + pl.goal, 'Materials: ' + pl.materials, 'Promotion: ' + pl.promo, '', 'Options: [ Approve ]   [ Decline ]'].join('\n');
   }
   function stepRun() {
@@ -323,6 +323,7 @@
       box.appendChild(h('div', { class: 'card sel' }, [
         h('h3', { text: 'Impact summary' }),
         h('p', { text: (r.name || 'Our fundraiser') + ' supported ' + (r.partner || 'our partner') + (r.date ? ' on ' + r.date : '') + '.' }),
+        state.plan.roles ? h('p', { text: 'Jobs: ' + state.plan.roles }) : null,
         h('p', { text: 'Reported: ' + (r.amount || 'nothing entered') + ', with ' + (r.people || '0') + ' participants.' }),
         h('p', { text: 'What went well: ' + (r.well || '—') }),
         h('p', { text: 'What we learned: ' + (r.learned || '—') }),

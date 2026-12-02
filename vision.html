@@ -114,7 +114,9 @@
     var b = h('section', { class: 'board t-' + board.theme, 'aria-label': 'Vision board' });
     b.appendChild(h('h2', { text: board.title }));
     b.appendChild(h('p', { class: 'small', style: 'color:inherit', text: 'Partner: ' + PARTNERS[hub.partner] + ' · Fundraiser: ' + IDEAS[hub.idea] }));
+    var roles = ((hub.plan || {}).roles || '').trim();
     b.appendChild(h('div', { class: 'goal', text: goal ? 'Our goal: ' + goal : 'Our goal: not set yet. Add it in Step 3 (Plan it) of the Fundraiser Hub.' }));
+    if (roles) b.appendChild(h('p', { text: 'Our jobs: ' + roles }));
 
     b.appendChild(h('h2', { text: 'Pictures' }));
     if (!board.pics.length) b.appendChild(h('p', { text: 'No pictures yet. Add some below.' }));
