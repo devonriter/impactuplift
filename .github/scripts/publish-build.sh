@@ -18,7 +18,7 @@ stop_for_teacher() {
 # Prints the problem and returns 1 if the listed changes are not safe to publish.
 # The whole site is the app, so a build may change any site file. It may never
 # change the machinery: the workflows and scripts (which hold the deploy secret),
-# the builder's own instructions, the hosting config, or build.json (this script
+# the builder's own instructions, the hosting config, the database rules, or build.json (this script
 # writes it). git quotes a path with unusual characters, and a quoted path fails
 # the check, so an odd filename stops the publish rather than slipping past it.
 check_changes() {
@@ -27,7 +27,7 @@ check_changes() {
     [ -n "$meta" ] || continue
     mode=$(echo "$meta" | cut -d' ' -f2)
     case "$path" in
-      .github/*|CLAUDE.md|LICENSE|firebase.json|.firebaserc|build.json|\"*)
+      .github/*|CLAUDE.md|LICENSE|firebase.json|.firebaserc|firestore.rules|build.json|\"*)
         echo "Protected file: $path"; outside=1 ;;
       .*|*/.*) echo "Hidden file: $path"; outside=1 ;;
     esac
