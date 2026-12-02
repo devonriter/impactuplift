@@ -45,14 +45,13 @@
   <p><a href="/">← Back to Fundraiser Hub</a></p>
   <h1>My Vision Board</h1>
   <div class="notice" role="note">
-    <strong>Practice version.</strong> Your board is saved only in this browser and is never shared. Pictures come from the built-in picture list, so please do not use real photos. Use first names only.
+    <strong>Practice version.</strong> Your board is saved online with your fundraiser, so anyone who knows your teacher's email can see and edit it. Pictures come from the built-in picture list, so please do not use real photos. Use first names only.
   </div>
   <div id="app"></div>
 
-<script>
-(function () {
-  var HUB_KEY = 'fundraiserHub.v1';
-  var KEY = 'fundraiserHub.visionBoards.v1';
+<script type="module">
+import * as store from '/js/store.js';
+(async function () {
   var PARTNERS = { bwd: 'Better Way Detroit', drmm: 'Detroit Rescue Mission Ministries' };
   var IDEAS = { bake: 'Bake sale', car: 'Car wash', drive: 'Clothing or supply donation drive', sports: 'Sports tournament', event: 'School fundraising event', custom: 'Custom fundraiser idea' };
   var STARTERS = {
@@ -66,8 +65,6 @@
   ];
   var THEMES = [['ocean', 'Ocean blue'], ['forest', 'Forest green'], ['sunrise', 'Sunrise orange'], ['night', 'Night gold']];
 
-  var hub = {};
-  try { hub = JSON.parse(localStorage.getItem(HUB_KEY)) || {}; } catch (e) {}
   var app = document.getElementById('app');
 
   function h(tag, attrs, kids) {
@@ -82,28 +79,46 @@
     return el;
   }
 
-  // No project chosen yet: point students back to the hub.
-  if (!hub.partner || !hub.idea) {
+  function goHub(text) {
+    app.innerHTML = '';
     app.appendChild(h('div', { class: 'panel' }, [
-      h('p', { text: 'Your vision board is made when you choose a partner and a fundraiser idea.' }),
-      h('a', { class: 'btn primary', href: '/', text: 'Go choose your project' })
+      h('p', { text: text }),
+      h('a', { class: 'btn primary', href: '/', text: 'Go to the Fundraiser Hub' })
     ]));
+  }
+
+  // Find the fundraiser this board belongs to (the hub sends us here with ?f=ID).
+  var email = store.getTeacherEmail();
+  var fid = new URLSearchParams(location.search).get('f') || '';
+  if (!email || !/^[A-Za-z0-9_-]{6,40}$/.test(fid)) {
+    goHub('Your vision board belongs to a fundraiser. Open one in the hub first, then choose Open my vision board.');
+    return;
+  }
+  var hash = await store.hashEmail(email);
+  app.appendChild(h('p', { text: 'Loading your board…', 'aria-live': 'polite' }));
+  var hub;
+  try { hub = await store.loadFundraiser(hash, fid); }
+  catch (e) { goHub('We cannot reach the database right now, so your board cannot open. Please try again in a moment.'); return; }
+  if (!hub || !hub.partner || !hub.idea) {
+    goHub('We could not find that fundraiser yet. Choose a partner and a fundraiser idea in the hub, then try again.');
     return;
   }
 
-  // One board per project (partner + idea), so each project keeps its own board.
-  var projectId = hub.partner + '|' + hub.idea;
-  var boards = {};
-  try { boards = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
-  var board = boards[projectId];
+  // One board per fundraiser, saved inside the fundraiser.
+  var board = hub.vision && hub.vision.title ? hub.vision : null;
   if (!board) {
-    // Automatically create the board for this project.
     board = { title: (IDEAS[hub.idea] || 'My fundraiser') + ' for ' + (PARTNERS[hub.partner] || 'our partner'),
       theme: 'ocean', pics: [], quotes: [{ text: (STARTERS[hub.partner] || [''])[0] }], ideas: [], milestones: [] };
-    boards[projectId] = board;
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(boards)); } catch (e) {} }
-  save();
+  ['pics', 'quotes', 'ideas', 'milestones'].forEach(function (k) { if (!Array.isArray(board[k])) board[k] = []; });
+  if (!THEMES.some(function (t) { return t[0] === board.theme; })) board.theme = 'ocean';
+  var isNewBoard = !(hub.vision && hub.vision.title);
+  function save() { store.saveFundraiser(hash, fid, { vision: board }); }
+  if (isNewBoard) save();
+
+  var STATUS = { idle: 'Saved online.', saving: 'Saving…', offline: 'Not saved yet. We could not reach the database. It will save when the connection is back, so keep this page open.', error: 'Something stopped your board from saving. Please tell your teacher.' };
+  var msg = null, lastStatus = 'idle';
+  store.onStatus(function (s) { lastStatus = s; if (msg) msg.textContent = STATUS[s]; });
 
   function removeBtn(label, fn) { return h('button', { type: 'button', 'aria-label': 'Remove ' + label, text: 'Remove', onclick: fn }); }
 
@@ -122,8 +137,8 @@
     if (!board.pics.length) b.appendChild(h('p', { text: 'No pictures yet. Add some below.' }));
     var g = h('ul', { class: 'grid' });
     board.pics.forEach(function (p, i) {
-      g.appendChild(h('li', { class: 'tile' }, [h('div', { class: 'pic', 'aria-hidden': 'true', text: p[0] }), h('div', { text: p[1] }),
-        removeBtn(p[1], function () { board.pics.splice(i, 1); render(); })]));
+      g.appendChild(h('li', { class: 'tile' }, [h('div', { class: 'pic', 'aria-hidden': 'true', text: p.e }), h('div', { text: p.l }),
+        removeBtn(p.l, function () { board.pics.splice(i, 1); render(); })]));
     });
     b.appendChild(g);
 
@@ -152,7 +167,7 @@
 
     // Editing tools
     var tools = h('div', { class: 'panel' }, [h('h2', { text: 'Customize your board' })]);
-    var msg = h('p', { class: 'msg', 'aria-live': 'polite', text: 'Saved in this browser.' });
+    msg = h('p', { class: 'msg', 'aria-live': 'polite', text: STATUS[lastStatus] });
 
     tools.appendChild(h('label', { for: 'v-title', text: 'Board title' }));
     var ti = h('input', { id: 'v-title', type: 'text', maxlength: '80' });
@@ -169,7 +184,7 @@
     tools.appendChild(h('label', { text: 'Add a picture (tap one)' }));
     var pics = h('div', { class: 'pics' });
     PICS.forEach(function (p) {
-      pics.appendChild(h('button', { type: 'button', 'aria-label': 'Add picture: ' + p[1], text: p[0], onclick: function () { board.pics.push(p); render(); } }));
+      pics.appendChild(h('button', { type: 'button', 'aria-label': 'Add picture: ' + p[1], text: p[0], onclick: function () { board.pics.push({ e: p[0], l: p[1] }); render(); } }));
     });
     tools.appendChild(pics);
 
