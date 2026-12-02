@@ -344,6 +344,13 @@
       return;
     }
     app.appendChild(stepper());
+    if (state.partner && state.idea) {
+      app.appendChild(h('div', { class: 'card' }, [
+        h('h3', { text: 'My Vision Board' }),
+        h('p', { class: 'small', text: 'Your project has a vision board with pictures, quotes, ideas and milestones.' }),
+        h('a', { class: 'btn', style: 'display:inline-flex;align-items:center;text-decoration:none', href: '/vision.html', text: 'Open my vision board' })
+      ]));
+    }
     app.appendChild([stepPartner, stepIdea, stepPlan, stepRun, stepPoints][state.step]());
     app.appendChild(nav());
     app.appendChild(h('div', { class: 'row' }, [h('button', { type: 'button', text: 'Start over', onclick: function () {

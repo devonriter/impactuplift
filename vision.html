@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Vision Board | Fundraiser Hub</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; max-width: 760px; margin-inline: auto; line-height: 1.5; color: #12263a; background: #f2fbf7; font-size: 1.05rem; }
+  h1 { font-size: 1.8rem; margin: 0.25rem 0; color: #0b4f8a; }
+  h2 { font-size: 1.3rem; margin: 0.5rem 0; }
+  a { color: #0b5cad; }
+  .notice { background: #e8f4ff; border: 2px solid #0b5cad; padding: 10px 12px; border-radius: 8px; margin: 12px 0; font-size: 0.95rem; }
+  button, .btn { min-height: 48px; padding: 8px 18px; font-size: 1rem; border-radius: 8px; border: 2px solid #0b5cad; background: #fff; color: #0b5cad; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; text-decoration: none; }
+  button.primary { background: #0b5cad; color: #fff; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  label { display: block; font-weight: 600; margin-top: 12px; }
+  input, select, textarea { width: 100%; min-height: 48px; padding: 8px; font-size: 1rem; font-family: inherit; border: 2px solid #5b7185; border-radius: 8px; background: #fff; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .small { font-size: .9rem; color: #3f5468; }
+  .msg { font-weight: 600; color: #166534; }
+  .panel { background: #fff; border: 2px solid #b6d9c9; border-radius: 12px; padding: 12px 14px; margin: 14px 0; }
+  /* The board itself. Theme colors come from the theme classes below. */
+  .board { border: 4px solid var(--accent); border-radius: 16px; padding: 14px; margin: 14px 0; background: var(--bg); color: var(--ink); }
+  .board h2 { color: var(--accent); margin-top: 0; }
+  .board .goal { font-size: 1.3rem; font-weight: 800; background: rgba(255,255,255,.7); border-radius: 10px; padding: 10px; }
+  .t-ocean { --bg: #e0f0ff; --accent: #0b5cad; --ink: #12263a; }
+  .t-forest { --bg: #dcfce7; --accent: #15803d; --ink: #12263a; }
+  .t-sunrise { --bg: #fff1d6; --accent: #b45309; --ink: #3b2a10; }
+  .t-night { --bg: #1e293b; --accent: #fbbf24; --ink: #f1f5f9; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; padding: 0; list-style: none; margin: 8px 0; }
+  .tile { background: rgba(255,255,255,.85); color: #12263a; border-radius: 12px; padding: 8px; text-align: center; }
+  .tile .pic { font-size: 3rem; line-height: 1.2; }
+  .quote { background: rgba(255,255,255,.85); color: #12263a; border-left: 6px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin: 8px 0; font-style: italic; }
+  .item { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: rgba(255,255,255,.85); color: #12263a; border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+  .item.done span { text-decoration: line-through; opacity: .7; }
+  .item button { min-height: 44px; padding: 4px 12px; }
+  .pics { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .pics button { font-size: 1.8rem; min-width: 52px; padding: 2px 8px; }
+  .pics button[aria-pressed="true"] { background: #bfdcf7; }
+  ul.plain { list-style: none; padding: 0; margin: 0; }
+</style>
+</head>
+<body>
+  <p><a href="/">← Back to Fundraiser Hub</a></p>
+  <h1>My Vision Board</h1>
+  <div class="notice" role="note">
+    <strong>Practice version.</strong> Your board is saved only in this browser and is never shared. Pictures come from the built-in picture list, so please do not use real photos. Use first names only.
+  </div>
+  <div id="app"></div>
+
+<script>
+(function () {
+  var HUB_KEY = 'fundraiserHub.v1';
+  var KEY = 'fundraiserHub.visionBoards.v1';
+  var PARTNERS = { bwd: 'Better Way Detroit', drmm: 'Detroit Rescue Mission Ministries' };
+  var IDEAS = { bake: 'Bake sale', car: 'Car wash', drive: 'Clothing or supply donation drive', sports: 'Sports tournament', event: 'School fundraising event', custom: 'Custom fundraiser idea' };
+  var STARTERS = {
+    bwd: ['Every job starts with someone who believes in you.', 'Work is how we build a future.'],
+    drmm: ['A warm meal can change a whole day.', 'Everyone deserves a safe place and a fresh start.']
+  };
+  var PICS = [
+    ['🤝', 'Helping hands'], ['🍪', 'Baked goods'], ['🚗', 'Car wash'], ['👕', 'Clothes'], ['🥫', 'Food'], ['🧼', 'Hygiene kits'],
+    ['🏀', 'Sports'], ['🎤', 'Talent show'], ['📣', 'Spread the word'], ['🏙️', 'Detroit'], ['❤️', 'Heart'], ['⭐', 'Star'],
+    ['🌱', 'Growth'], ['🏠', 'Home'], ['🎉', 'Celebrate'], ['💪', 'Team strength']
+  ];
+  var THEMES = [['ocean', 'Ocean blue'], ['forest', 'Forest green'], ['sunrise', 'Sunrise orange'], ['night', 'Night gold']];
+
+  var hub = {};
+  try { hub = JSON.parse(localStorage.getItem(HUB_KEY)) || {}; } catch (e) {}
+  var app = document.getElementById('app');
+
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') el.textContent = attrs[k];
+      else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] === true) el.setAttribute(k, '');
+      else if (attrs[k] !== false && attrs[k] != null) el.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  }
+
+  // No project chosen yet: point students back to the hub.
+  if (!hub.partner || !hub.idea) {
+    app.appendChild(h('div', { class: 'panel' }, [
+      h('p', { text: 'Your vision board is made when you choose a partner and a fundraiser idea.' }),
+      h('a', { class: 'btn primary', href: '/', text: 'Go choose your project' })
+    ]));
+    return;
+  }
+
+  // One board per project (partner + idea), so each project keeps its own board.
+  var projectId = hub.partner + '|' + hub.idea;
+  var boards = {};
+  try { boards = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  var board = boards[projectId];
+  if (!board) {
+    // Automatically create the board for this project.
+    board = { title: (IDEAS[hub.idea] || 'My fundraiser') + ' for ' + (PARTNERS[hub.partner] || 'our partner'),
+      theme: 'ocean', pics: [], quotes: [{ text: (STARTERS[hub.partner] || [''])[0] }], ideas: [], milestones: [] };
+    boards[projectId] = board;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(boards)); } catch (e) {} }
+  save();
+
+  function removeBtn(label, fn) { return h('button', { type: 'button', 'aria-label': 'Remove ' + label, text: 'Remove', onclick: fn }); }
+
+  function render() {
+    save();
+    var goal = ((hub.plan || {}).goal || '').trim();
+    app.innerHTML = '';
+    var b = h('section', { class: 'board t-' + board.theme, 'aria-label': 'Vision board' });
+    b.appendChild(h('h2', { text: board.title }));
+    b.appendChild(h('p', { class: 'small', style: 'color:inherit', text: 'Partner: ' + PARTNERS[hub.partner] + ' · Fundraiser: ' + IDEAS[hub.idea] }));
+    b.appendChild(h('div', { class: 'goal', text: goal ? 'Our goal: ' + goal : 'Our goal: not set yet. Add it in Step 3 (Plan it) of the Fundraiser Hub.' }));
+
+    b.appendChild(h('h2', { text: 'Pictures' }));
+    if (!board.pics.length) b.appendChild(h('p', { text: 'No pictures yet. Add some below.' }));
+    var g = h('ul', { class: 'grid' });
+    board.pics.forEach(function (p, i) {
+      g.appendChild(h('li', { class: 'tile' }, [h('div', { class: 'pic', 'aria-hidden': 'true', text: p[0] }), h('div', { text: p[1] }),
+        removeBtn(p[1], function () { board.pics.splice(i, 1); render(); })]));
+    });
+    b.appendChild(g);
+
+    b.appendChild(h('h2', { text: 'Quotes' }));
+    board.quotes.forEach(function (q, i) {
+      b.appendChild(h('div', { class: 'quote' }, [h('div', { text: '“' + q.text + '”' }), removeBtn('quote', function () { board.quotes.splice(i, 1); render(); })]));
+    });
+
+    b.appendChild(h('h2', { text: 'Ideas' }));
+    var il = h('ul', { class: 'plain' });
+    board.ideas.forEach(function (t, i) {
+      il.appendChild(h('li', { class: 'item' }, [h('span', { text: '💡 ' + t }), removeBtn('idea', function () { board.ideas.splice(i, 1); render(); })]));
+    });
+    b.appendChild(il);
+
+    b.appendChild(h('h2', { text: 'Milestones' }));
+    var ml = h('ul', { class: 'plain' });
+    board.milestones.forEach(function (m, i) {
+      var cb = h('input', { type: 'checkbox', id: 'ms-' + i, style: 'width:28px;min-height:28px;flex:none', 'aria-label': 'Done: ' + m.text });
+      cb.checked = !!m.done;
+      cb.addEventListener('change', function () { m.done = cb.checked; render(); });
+      ml.appendChild(h('li', { class: 'item' + (m.done ? ' done' : '') }, [cb, h('span', { style: 'flex:1', text: m.text }), removeBtn('milestone', function () { board.milestones.splice(i, 1); render(); })]));
+    });
+    b.appendChild(ml);
+    app.appendChild(b);
+
+    // Editing tools
+    var tools = h('div', { class: 'panel' }, [h('h2', { text: 'Customize your board' })]);
+    var msg = h('p', { class: 'msg', 'aria-live': 'polite', text: 'Saved in this browser.' });
+
+    tools.appendChild(h('label', { for: 'v-title', text: 'Board title' }));
+    var ti = h('input', { id: 'v-title', type: 'text', maxlength: '80' });
+    ti.value = board.title;
+    ti.addEventListener('change', function () { board.title = ti.value.trim() || board.title; render(); });
+    tools.appendChild(ti);
+
+    tools.appendChild(h('label', { for: 'v-theme', text: 'Color theme' }));
+    var sel = h('select', { id: 'v-theme' });
+    THEMES.forEach(function (t) { var o = h('option', { value: t[0], text: t[1] }); if (t[0] === board.theme) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener('change', function () { board.theme = sel.value; render(); });
+    tools.appendChild(sel);
+
+    tools.appendChild(h('label', { text: 'Add a picture (tap one)' }));
+    var pics = h('div', { class: 'pics' });
+    PICS.forEach(function (p) {
+      pics.appendChild(h('button', { type: 'button', 'aria-label': 'Add picture: ' + p[1], text: p[0], onclick: function () { board.pics.push(p); render(); } }));
+    });
+    tools.appendChild(pics);
+
+    function adder(id, label, ph, onAdd) {
+      tools.appendChild(h('label', { for: id, text: label }));
+      var inp = h('input', { id: id, type: 'text', maxlength: '140', placeholder: ph });
+      var add = h('button', { type: 'button', class: 'primary', text: 'Add', onclick: function () {
+        var v = inp.value.trim(); if (!v) return; onAdd(v); render();
+      } });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') add.click(); });
+      tools.appendChild(h('div', { class: 'row' }, [h('div', { style: 'flex:1;min-width:180px' }, [inp]), add]));
+    }
+    adder('v-quote', 'Add an inspirational quote', 'Type a quote', function (v) { board.quotes.push({ text: v }); });
+    adder('v-idea', 'Add an idea', 'Example: ask the art club to make posters', function (v) { board.ideas.push(v); });
+    adder('v-ms', 'Add a milestone', 'Example: Pick a date with our teacher', function (v) { board.milestones.push({ text: v, done: false }); });
+    tools.appendChild(msg);
+    app.appendChild(tools);
+  }
+  render();
+})();
+</script>
+  <script src="/build-stamp.js"></script>
+</body>
+</html>
