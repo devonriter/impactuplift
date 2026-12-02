@@ -116,6 +116,9 @@
     b.appendChild(h('p', { class: 'small', style: 'color:inherit', text: 'Partner: ' + PARTNERS[hub.partner] + ' · Fundraiser: ' + IDEAS[hub.idea] }));
     b.appendChild(h('div', { class: 'goal', text: goal ? 'Our goal: ' + goal : 'Our goal: not set yet. Add it in Step 3 (Plan it) of the Fundraiser Hub.' }));
 
+    var roles = ((hub.plan || {}).roles || '').trim();
+    b.appendChild(h('p', { text: roles ? 'Our jobs: ' + roles : 'Our jobs: not set yet. Add them in Step 3 (Plan it) of the Fundraiser Hub.' }));
+
     b.appendChild(h('h2', { text: 'Pictures' }));
     if (!board.pics.length) b.appendChild(h('p', { text: 'No pictures yet. Add some below.' }));
     var g = h('ul', { class: 'grid' });
