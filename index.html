@@ -6,45 +6,45 @@
 <title>Fundraiser Hub | Riter CREW</title>
 <style>
   * { box-sizing: border-box; }
-  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; max-width: 760px; margin-inline: auto; line-height: 1.5; color: #12263a; background: #f2fbf7; font-size: 1.05rem; }
-  h1 { font-size: 1.8rem; margin: 0.25rem 0; color: #0b4f8a; }
-  h2 { font-size: 1.35rem; margin: 0.5rem 0; color: #0b4f8a; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; max-width: 760px; margin-inline: auto; line-height: 1.5; color: #1f2933; background: #f3f4f6; font-size: 1.05rem; }
+  h1 { font-size: 1.8rem; margin: 0.25rem 0; color: #115e59; border-bottom: 4px solid #2dd4bf; padding-bottom: 6px; }
+  h2 { font-size: 1.35rem; margin: 0.5rem 0; color: #115e59; }
   h3 { margin: 0 0 4px; font-size: 1.1rem; }
-  a { color: #0b5cad; }
-  .notice { background: #e8f4ff; border: 2px solid #0b5cad; padding: 10px 12px; border-radius: 8px; margin: 12px 0; font-size: 0.95rem; }
-  button, .btn { min-height: 48px; padding: 8px 18px; font-size: 1rem; border-radius: 8px; border: 2px solid #0b5cad; background: #fff; color: #0b5cad; cursor: pointer; font-family: inherit; }
-  button.primary { background: #0b5cad; color: #fff; }
-  button.green { background: #15803d; border-color: #15803d; color: #fff; }
+  a { color: #0f766e; }
+  .notice { background: #e6f6f4; border: 2px solid #0f766e; padding: 10px 12px; border-radius: 8px; margin: 12px 0; font-size: 0.95rem; }
+  button, .btn { min-height: 48px; padding: 8px 18px; font-size: 1rem; border-radius: 8px; border: 2px solid #0f766e; background: #fff; color: #0f766e; cursor: pointer; font-family: inherit; }
+  button.primary { background: #0f766e; color: #fff; }
+  button.green { background: #0f766e; border-color: #0f766e; color: #fff; }
   button:disabled { opacity: .5; cursor: not-allowed; }
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
-  .big { display: block; width: 100%; min-height: 80px; font-size: 1.8rem; font-weight: 800; letter-spacing: .04em; margin: 20px 0; border-radius: 14px; background: linear-gradient(135deg,#15803d,#0b5cad); color: #fff; border: 0; }
-  .card { background: #fff; border: 2px solid #b6d9c9; border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
-  .card.sel { border-color: #0b5cad; box-shadow: 0 0 0 3px #bfdcf7; }
+  .big { display: block; width: 100%; min-height: 80px; font-size: 1.8rem; font-weight: 800; letter-spacing: .04em; margin: 20px 0; border-radius: 14px; background: linear-gradient(135deg,#0f766e,#134e4a); color: #fff; border: 0; box-shadow: 0 6px 16px rgba(15,118,110,.35); }
+  .card { background: #fff; border: 2px solid #d1d5db; border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+  .card.sel { border-color: #0f766e; box-shadow: 0 0 0 3px #ccfbf1; }
   .card p { margin: 4px 0; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; justify-content: space-between; }
   ol.steps { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0; margin: 12px 0; }
   ol.steps li button { width: 100%; min-height: 56px; padding: 4px; font-size: .8rem; line-height: 1.2; border-width: 2px; }
-  ol.steps li button[aria-current="step"] { background: #0b5cad; color: #fff; }
-  ol.steps li button.done { border-color: #15803d; color: #15803d; }
+  ol.steps li button[aria-current="step"] { background: #0f766e; color: #fff; }
+  ol.steps li button.done { border-color: #0f766e; color: #0f766e; }
   ol.steps li button.done[aria-current="step"] { color: #fff; }
-  .progress { background: #d9e8e1; border-radius: 6px; height: 12px; overflow: hidden; }
-  .progress span { display: block; height: 100%; background: #15803d; }
+  .progress { background: #e5e7eb; border-radius: 6px; height: 12px; overflow: hidden; }
+  .progress span { display: block; height: 100%; background: #2dd4bf; }
   label { display: block; font-weight: 600; margin-top: 12px; }
-  input, select, textarea { width: 100%; min-height: 48px; padding: 8px; font-size: 1rem; font-family: inherit; border: 2px solid #5b7185; border-radius: 8px; background: #fff; }
-  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; background: #fff; border: 2px solid #b6d9c9; border-radius: 10px; padding: 10px; }
+  input, select, textarea { width: 100%; min-height: 48px; padding: 8px; font-size: 1rem; font-family: inherit; border: 2px solid #6b7280; border-radius: 8px; background: #fff; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; background: #fff; border: 2px solid #d1d5db; border-radius: 10px; padding: 10px; }
   .check input { width: 28px; min-height: 28px; flex: none; }
   .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .9rem; font-weight: 700; border: 2px solid; }
   .pending { color: #92400e; border-color: #92400e; background: #fef3c7; }
-  .approved { color: #166534; border-color: #166534; background: #dcfce7; }
+  .approved { color: #115e59; border-color: #115e59; background: #ccfbf1; }
   .declined { color: #991b1b; border-color: #991b1b; background: #fee2e2; }
-  .msg { font-weight: 600; color: #166534; }
+  .msg { font-weight: 600; color: #115e59; }
   .badges { display: grid; gap: 8px; grid-template-columns: 1fr; }
   @media (min-width: 600px) { .badges { grid-template-columns: 1fr 1fr; } }
   .badge { border: 2px dashed #9aa9b5; border-radius: 12px; padding: 10px; background: #f3f5f7; color: #5b6b78; }
-  .badge.on { border: 2px solid #15803d; background: #dcfce7; color: #12263a; }
-  .points { font-size: 2.2rem; font-weight: 800; color: #15803d; }
-  .small { font-size: .9rem; color: #3f5468; }
-  .demo { border: 2px dashed #0b5cad; border-radius: 10px; padding: 10px; margin: 12px 0; background: #eef6ff; }
+  .badge.on { border: 2px solid #0f766e; background: #ccfbf1; color: #1f2933; }
+  .points { font-size: 2.2rem; font-weight: 800; color: #0f766e; }
+  .small { font-size: .9rem; color: #4b5563; }
+  .demo { border: 2px dashed #0f766e; border-radius: 10px; padding: 10px; margin: 12px 0; background: #f0fdfa; }
 </style>
 </head>
 <body>
