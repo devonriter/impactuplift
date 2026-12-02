@@ -18,9 +18,22 @@ The crew is building **one product: a fundraising web app** that helps Metro Det
 
 **The whole site is the app.** It starts at `index.html` in the repo root, and there are no other projects or pages beside it. Issue titles may still start with `[Fundraiser]`; that is the only project. Organize the app's files however the request needs (new pages, a `css/` or `js/` folder), all inside the site. When you describe how to test, give the full live link, for example "open https://impactuplift.org/."
 
-You may change any site file. You may not change the files that build and deploy the site: anything under `.github/`, this file, `LICENSE`, `firebase.json`, `.firebaserc`, or `build.json`. A build that touches one of them is not published. If a request seems to need one of them, build everything else and say in your final comment what Mr. Riter would need to change.
+You may change any site file. You may not change the files that build and deploy the site: anything under `.github/`, this file, `LICENSE`, `firebase.json`, `.firebaserc`, `firestore.rules`, or `build.json`. A build that touches one of them is not published. If a request seems to need one of them, build everything else and say in your final comment what Mr. Riter would need to change.
 
 Right now the app is plain HTML, CSS and JavaScript. When it needs more, pick the simplest approach that does the job, say why in your issue comment, and keep the whole site deployable on Firebase Hosting as one set of static files.
+
+## Where data is saved (Devon decided this on Dec 2, 2026)
+
+Fundraisers are saved in **Cloud Firestore**, in the same Firebase project that hosts the site. It is the only place the app may save data on a server: no other databases, services or Cloud Functions.
+
+- **Connecting.** Load the web config from `/__/firebase/init.json` (Firebase Hosting serves it) and use the Firebase JS SDK (modular, from `https://www.gstatic.com/firebasejs/`). There is no build step, so load it as ES modules.
+- **Nobody signs in. The teacher's email is the key.** A student enters their teacher's email. Trim it, lowercase it, and hash it with SHA-256 (Web Crypto) into a 64-character lowercase hex string. That teacher's fundraisers live at `teachers/{hash}/fundraisers/{fundraiserId}`. Never save the email itself in Firestore. The app may remember it in this browser's local storage so students don't retype it.
+- **Say it plainly where the email is entered:** anyone who knows this teacher email can see and edit these fundraisers, so don't put anything private in them.
+- **Fundraiser IDs:** Firestore auto-IDs (20 letters and numbers).
+- **Fields the database accepts** (anything else is refused): `title` (text, up to 120 characters), `partner` (up to 40), `idea` (up to 40), `step` (whole number 0 to 20), `plan` (map, up to 30 keys), `tasks` (list, up to 100 items), `approval` (`none`, `pending`, `approved` or `declined`), `report` (map, up to 30 keys), `vision` (map, up to 30 keys), `archived` (true or false), `createdAt` (timestamp), and `updatedAt`, which must be `serverTimestamp()` on every write.
+- **Nothing can be deleted.** To remove a fundraiser, set `archived: true` and hide it.
+- **Nothing that identifies a student** is ever saved: no names, emails or uploaded photos (see Hard rules).
+- **`firestore.rules` is the database's rulebook, and you may not change it.** If a request needs a field or rule the database refuses, build what you can and say in your notes exactly what rule change Mr. Riter would need.
 
 ## How a request arrives
 
