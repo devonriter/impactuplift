@@ -44,19 +44,24 @@
   .badge.on { border: 2px solid #0f766e; background: #ccfbf1; color: #1f2933; }
   .points { font-size: 2.2rem; font-weight: 800; color: #0f766e; }
   .small { font-size: .9rem; color: #4b5563; }
+  .warn { border-color: #92400e; background: #fef3c7; }
   .demo { border: 2px dashed #0f766e; border-radius: 10px; padding: 10px; margin: 12px 0; background: #f0fdfa; }
 </style>
 </head>
 <body>
   <h1>Fundraiser Hub</h1>
   <div class="notice" role="note">
-    <strong>Practice version.</strong> Everything here is sample information. No money is collected, no real email is sent, and progress is saved only in this browser. Please do not type real phone numbers, emails, addresses or last names (use a made-up teacher email like teacher@example.org).
+    <strong>Practice version.</strong> Everything here is sample information. No money is collected and no real email is sent. Please do not type real phone numbers, emails, addresses or last names (use a made-up teacher email like teacher@example.org).
   </div>
+  <p id="savestatus" class="notice" role="status" aria-live="polite" hidden></p>
   <div id="app"></div>
 
-<script>
+<script type="module">
+import * as store from '/js/store.js';
 (function () {
   var KEY = 'fundraiserHub.v1';
+  var VISION_KEY = 'fundraiserHub.visionBoards.v1';
+  var MIGRATED_KEY = 'fundraiserHub.migrated.v1';
   var STEPS = ['Choose a partner', 'Choose a fundraiser', 'Plan it', 'Run it', 'Points & report'];
 
   var PARTNERS = [
@@ -99,15 +104,94 @@
     'Look at what you did. Thank you for helping.'
   ];
 
-  var state = load();
+  var view = 'home';              // home | email | list | run
+  var email = store.getTeacherEmail();
+  var hash = '';
+  var fid = '', isNew = false;     // the fundraiser that is open
+  var listData = null, listErr = null, stopList = null;
+  var state = fresh();
+  var legacy = checkLegacy();      // progress saved in this browser before the database existed
+
   function fresh() {
-    return { started: false, step: 0, partner: '', idea: '', plan: {}, tasks: [], approved: false, approval: 'none', teacherEmail: '', submitted: false, report: {} };
+    return { step: 0, partner: '', idea: '', plan: {}, tasks: [], approved: false, approval: 'none', submitted: false, report: {} };
   }
-  function load() {
-    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') { var f = Object.assign(fresh(), s); if (!s.approval) f.approval = f.approved ? 'approved' : 'none'; f.approved = f.approval === 'approved'; if (f.plan && typeof f.plan === 'object') delete f.plan.team; else f.plan = {}; return f; } } catch (e) {}
-    return fresh();
+  // Turns a saved fundraiser (or old browser progress) into the app's state.
+  function fromData(d) {
+    var f = fresh();
+    if (!d || typeof d !== 'object') return f;
+    f.step = Math.max(0, Math.min(4, parseInt(d.step, 10) || 0));
+    f.partner = typeof d.partner === 'string' ? d.partner : '';
+    f.idea = typeof d.idea === 'string' ? d.idea : '';
+    f.plan = d.plan && typeof d.plan === 'object' ? Object.assign({}, d.plan) : {};
+    delete f.plan.team;
+    f.approval = ['none', 'pending', 'approved', 'declined'].indexOf(d.approval) >= 0 ? d.approval : (d.approved ? 'approved' : 'none');
+    f.approved = f.approval === 'approved';
+    f.tasks = Array.isArray(d.tasks) ? d.tasks.map(function (t) { return !!t; }) : [];
+    var rep = d.report && typeof d.report === 'object' ? Object.assign({}, d.report) : {};
+    f.submitted = !!(rep.submitted || d.submitted);
+    delete rep.submitted;
+    f.report = rep;
+    return f;
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function titleOf() {
+    var t = (state.plan.name || '').trim();
+    if (!t) {
+      var i = find(IDEAS, state.idea), p = find(PARTNERS, state.partner);
+      t = i ? i.name + (p ? ' for ' + p.name : '') : 'New fundraiser';
+    }
+    return t.slice(0, 120);
+  }
+  // What goes in the database. No names and no emails, and the vision board is saved by its own page.
+  function toDoc() {
+    var tasks = [];
+    for (var i = 0; i < TASKS.length; i++) tasks.push(!!state.tasks[i]);
+    return { title: titleOf(), partner: state.partner, idea: state.idea, step: state.step, plan: Object.assign({}, state.plan),
+      tasks: tasks, approval: state.approval, report: Object.assign({}, state.report, { submitted: !!state.submitted }) };
+  }
+  function save() {
+    if (!fid) return;
+    store.saveFundraiser(hash, fid, toDoc(), { create: isNew });
+    isNew = false;
+  }
+
+  // ---- Old progress from this browser ----
+  function checkLegacy() {
+    try {
+      if (localStorage.getItem(MIGRATED_KEY)) return null;
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (!s || typeof s !== 'object') return null;
+      var f = fromData(s);
+      var has = f.partner || f.idea || Object.keys(f.plan).length || f.approval !== 'none' || f.submitted;
+      return has ? { state: f } : null;
+    } catch (e) { return null; }
+  }
+  function legacyVision(f) {
+    try {
+      var boards = JSON.parse(localStorage.getItem(VISION_KEY)) || {};
+      var b = boards[f.partner + '|' + f.idea];
+      if (!b || typeof b !== 'object') return null;
+      return { title: String(b.title || '').slice(0, 80), theme: b.theme || 'ocean',
+        pics: (b.pics || []).map(function (p) { return Array.isArray(p) ? { e: p[0], l: p[1] } : p; }),
+        quotes: (b.quotes || []).map(function (q) { return { text: String(q.text || '') }; }),
+        ideas: (b.ideas || []).map(String),
+        milestones: (b.milestones || []).map(function (m) { return { text: String(m.text || ''), done: !!m.done }; }) };
+    } catch (e) { return null; }
+  }
+  function migrate() {
+    state = legacy.state; fid = store.newId(); isNew = false;
+    var doc = toDoc();
+    var v = state.partner && state.idea ? legacyVision(state) : null;
+    if (v) doc.vision = v;
+    store.saveFundraiser(hash, fid, doc, { create: true });
+    try { localStorage.setItem(MIGRATED_KEY, '1'); localStorage.removeItem(KEY); localStorage.removeItem(VISION_KEY); } catch (e) {}
+    legacy = null;
+    if (stopList) stopList();
+    view = 'run'; render();
+  }
+  function declineMigrate() {
+    try { localStorage.setItem(MIGRATED_KEY, '1'); } catch (e) {}
+    legacy = null; render();
+  }
 
   var app = document.getElementById('app');
   function h(tag, attrs, kids) {
@@ -199,7 +283,7 @@
   }
   function stepPlan() {
     var box = h('div', {}, [h('h2', { text: 'Step 3: Plan your fundraiser' }),
-      h('p', { class: 'small', text: 'Your answers save in this browser as you type. Do not type names. Write jobs and how many people, like "Promotion: 2 people".' })]);
+      h('p', { class: 'small', text: 'Your answers save online as you type. Do not type names. Write jobs and how many people, like "Promotion: 2 people".' })]);
     var status = h('p', { class: 'msg', 'aria-live': 'polite' });
     function upd() { status.textContent = planDone() ? 'Plan complete! You earned the Fundraiser Planner points.' : 'Fill in every box to complete your plan.'; }
     PLAN_FIELDS.forEach(function (f) {
@@ -218,7 +302,6 @@
     if (!state.approved) state.tasks = [];
     save(); render();
   }
-  function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
   function emailText() {
     var pl = state.plan, pn = (find(PARTNERS, state.partner) || {}).name || '';
     return ['Fundraiser name: ' + pl.name, 'Nonprofit partner: ' + pn, 'Date: ' + pl.date, 'Location: ' + pl.location, 'Jobs: ' + pl.roles,
@@ -237,18 +320,13 @@
 
     if (ap !== 'approved') {
       var form = h('div', { class: 'card' }, [h('h3', { text: 'Ask your teacher' })]);
-      var em = h('input', { id: 'teacher-email', type: 'email', autocomplete: 'off', placeholder: 'teacher@example.org' });
-      em.value = state.teacherEmail || '';
       var msg = h('p', { class: 'msg', 'aria-live': 'polite' });
-      em.addEventListener('input', function () { state.teacherEmail = em.value; save(); });
-      form.appendChild(h('label', { for: 'teacher-email', text: 'Teacher Email Address' }));
-      form.appendChild(em);
-      form.appendChild(h('p', { class: 'small', text: 'You only type your teacher\'s email. We never ask for yours.' }));
+      form.appendChild(h('p', { text: 'The request goes to your teacher: ' + email }));
+      form.appendChild(h('p', { class: 'small', text: 'You only use your teacher\'s email. We never ask for yours.' }));
       form.appendChild(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'primary', text: ap === 'pending' ? 'Request Approval again' : 'Request Approval',
         onclick: function () {
           if (!state.partner || !planDone()) { msg.textContent = 'Finish Step 1 (partner) and Step 3 (every plan box) first, so your teacher sees the whole plan.'; return; }
-          if (!validEmail(em.value.trim())) { msg.textContent = 'Please type a full email address, like name@school.org.'; return; }
-          state.teacherEmail = em.value.trim(); setApproval('pending');
+          setApproval('pending');
         } })]));
       form.appendChild(msg);
       box.appendChild(form);
@@ -257,7 +335,7 @@
     if (ap === 'pending' || ap === 'declined') {
       box.appendChild(h('div', { class: 'card' }, [
         h('h3', { text: 'What your teacher\'s email says' }),
-        h('p', { class: 'small', text: 'To: ' + (state.teacherEmail || '') }),
+        h('p', { class: 'small', text: 'To: ' + email }),
         h('pre', { style: 'white-space:pre-wrap;font-family:inherit;margin:0', text: emailText() })
       ]));
     }
@@ -333,29 +411,156 @@
     return box;
   }
 
+  // ---- Save status ----
+  var saveState = 'idle';
+  var statusEl = document.getElementById('savestatus');
+  var STATUS_TEXT2 = {
+    idle: 'All changes are saved online.',
+    saving: 'Saving…',
+    offline: 'Your changes are not saved yet. We could not reach the database. They will save when the connection is back, so keep this page open.',
+    error: 'Something stopped your changes from saving. Please tell your teacher.'
+  };
+  function showStatus() {
+    statusEl.textContent = STATUS_TEXT2[saveState];
+    statusEl.className = 'notice' + (saveState === 'offline' || saveState === 'error' ? ' warn' : '');
+    statusEl.hidden = !(view === 'run' || saveState === 'offline' || saveState === 'error');
+  }
+  store.onStatus(function (s) { saveState = s; showStatus(); });
+
+  // ---- Screens ----
+  function showList() {
+    if (stopList) stopList();
+    listData = null; listErr = null; view = 'list'; fid = '';
+    stopList = store.watchFundraisers(hash, function (list, err) {
+      listErr = err;
+      listData = list ? list.filter(function (f) { return f.archived !== true; }) : null;
+      if (view === 'list') render();
+    });
+    render();
+  }
+  async function enter() {
+    if (!email) { view = 'email'; render(); return; }
+    hash = await store.hashEmail(email);
+    showList();
+  }
+  function ms(f) { var t = f.updatedAt; return t && t.toMillis ? t.toMillis() : Date.now(); }
+
+  function renderHome() {
+    return h('div', {}, [
+      h('p', { text: 'Organize a fundraiser for Better Way Detroit or Detroit Rescue Mission Ministries. We will guide you through five steps, from picking a partner to earning points and badges.' }),
+      h('button', { type: 'button', class: 'big', text: 'RUN FUNDRAISER', onclick: enter }),
+      h('p', {}, [h('a', { class: 'btn', style: 'display:inline-flex;align-items:center;text-decoration:none', href: '/partners.html', text: 'Learn about our partners' })])
+    ]);
+  }
+  function renderEmail() {
+    var inp = h('input', { id: 'teacher-email', type: 'email', autocomplete: 'off', placeholder: 'teacher@example.org', required: true });
+    var msg = h('p', { class: 'msg', 'aria-live': 'polite' });
+    var form = h('form', { novalidate: true, onsubmit: async function (ev) {
+      ev.preventDefault();
+      var v = store.normalizeEmail(inp.value);
+      if (!store.validEmail(v)) { msg.textContent = 'Please type a full email address, like name@school.org.'; return; }
+      msg.textContent = '';
+      email = v; store.setTeacherEmail(v);
+      hash = await store.hashEmail(v);
+      showList();
+    } }, [
+      h('label', { for: 'teacher-email', text: 'Your teacher\'s email address' }),
+      inp,
+      h('p', { class: 'small', text: 'You only type your teacher\'s email. We never ask for yours, and we never save a name or email in the database.' }),
+      h('div', { class: 'row' }, [
+        h('button', { type: 'button', text: 'Cancel', onclick: function () { if (email) enter(); else { view = 'home'; render(); } } }),
+        h('button', { type: 'submit', class: 'primary', text: 'Continue' })
+      ]),
+      msg
+    ]);
+    return h('div', {}, [
+      h('h2', { text: 'Who is your teacher?' }),
+      h('div', { class: 'notice warn', role: 'note' }, [h('strong', { text: 'Heads up: ' }), 'anyone who knows this teacher email can see and edit these fundraisers, so do not put anything private in them.']),
+      form
+    ]);
+  }
+  function archive(f) {
+    if (!confirm('Remove "' + (f.title || 'this fundraiser') + '" from the list? Nothing is deleted, it is just hidden.')) return;
+    store.saveFundraiser(hash, f.id, { archived: true });
+    listData = listData.filter(function (x) { return x.id !== f.id; });
+    render();
+  }
+  function openFundraiser(f) {
+    if (stopList) stopList();
+    fid = f.id; isNew = false; state = fromData(f); view = 'run'; render();
+  }
+  function renderList() {
+    var box = h('div', {}, [
+      h('h2', { text: 'Your fundraisers' }),
+      h('p', { class: 'small', text: 'Teacher email: ' + email + '. Anyone who knows it can see and edit these fundraisers.' }),
+      h('button', { type: 'button', text: 'Use a different teacher email', onclick: function () {
+        if (stopList) stopList();
+        store.clearTeacherEmail(); email = ''; hash = ''; fid = ''; view = 'email'; render();
+      } })
+    ]);
+    if (legacy) {
+      box.appendChild(h('div', { class: 'card sel' }, [
+        h('h3', { text: 'Progress found in this browser' }),
+        h('p', { text: 'This browser has fundraiser progress saved from before. Do you want to move it into a fundraiser under this teacher email?' }),
+        h('div', { class: 'row' }, [
+          h('button', { type: 'button', class: 'primary', text: 'Yes, move it', onclick: migrate }),
+          h('button', { type: 'button', text: 'No thanks', onclick: declineMigrate })
+        ])
+      ]));
+    }
+    if (listErr) {
+      box.appendChild(h('div', { class: 'card warn' }, [
+        h('p', { text: 'We cannot reach the database right now, so we cannot show the saved fundraisers. You can still start a new one. It will save when the connection is back.' }),
+        h('button', { type: 'button', text: 'Try again', onclick: showList })
+      ]));
+    } else if (!listData) {
+      box.appendChild(h('p', { text: 'Loading…', 'aria-live': 'polite' }));
+    } else if (!listData.length) {
+      box.appendChild(h('p', { text: 'No fundraisers yet for this teacher. Start the first one!' }));
+    } else {
+      listData.sort(function (a, b) { return ms(b) - ms(a); }).forEach(function (f) {
+        var p = find(PARTNERS, f.partner), i = find(IDEAS, f.idea);
+        box.appendChild(h('div', { class: 'card' }, [
+          h('h3', { text: f.title || 'Untitled fundraiser' }),
+          h('p', { class: 'small', text: (p ? p.name : 'No partner yet') + ' · ' + (i ? i.name : 'No idea yet') + ' · Step ' + ((f.step || 0) + 1) + ' of 5' }),
+          h('div', { class: 'row' }, [
+            h('button', { type: 'button', class: 'primary', text: 'Continue', 'aria-label': 'Continue ' + (f.title || 'this fundraiser'), onclick: function () { openFundraiser(f); } }),
+            h('button', { type: 'button', text: 'Remove from list', 'aria-label': 'Remove ' + (f.title || 'this fundraiser') + ' from the list', onclick: function () { archive(f); } })
+          ])
+        ]));
+      });
+    }
+    box.appendChild(h('button', { type: 'button', class: 'big', text: 'START A NEW FUNDRAISER', onclick: function () {
+      if (stopList) stopList();
+      fid = store.newId(); isNew = true; state = fresh(); view = 'run'; render();
+    } }));
+    return box;
+  }
+  function renderRun() {
+    var box = h('div', {}, [
+      h('div', { class: 'row' }, [h('button', { type: 'button', text: '← My fundraisers', onclick: function () { showList(); } })]),
+      stepper()
+    ]);
+    if (state.partner && state.idea) {
+      box.appendChild(h('div', { class: 'card' }, [
+        h('h3', { text: 'My Vision Board' }),
+        h('p', { class: 'small', text: 'Your project has a vision board with pictures, quotes, ideas and milestones.' }),
+        h('button', { type: 'button', text: 'Open my vision board', onclick: function () {
+          // Let the newest changes reach the database first, so the board page finds this fundraiser.
+          store.whenSaved(1500).then(function () { location.href = '/vision.html?f=' + encodeURIComponent(fid); });
+        } })
+      ]));
+    }
+    box.appendChild([stepPartner, stepIdea, stepPlan, stepRun, stepPoints][state.step]());
+    box.appendChild(nav());
+    return box;
+  }
+
   function render() {
     app.innerHTML = '';
     app.setAttribute('tabindex', '-1');
-    if (!state.started) {
-      app.appendChild(h('div', {}, [
-        h('p', { text: 'Organize a fundraiser for Better Way Detroit or Detroit Rescue Mission Ministries. We will guide you through five steps, from picking a partner to earning points and badges.' }),
-        h('button', { type: 'button', class: 'big', text: 'RUN FUNDRAISER', onclick: function () { state.started = true; save(); render(); } }),
-        h('p', {}, [h('a', { class: 'btn', style: 'display:inline-flex;align-items:center;text-decoration:none', href: '/partners.html', text: 'Learn about our partners' })])
-      ]));
-      return;
-    }
-    app.appendChild(stepper());
-    if (state.partner && state.idea) {
-      app.appendChild(h('div', { class: 'card' }, [
-        h('h3', { text: 'My Vision Board' }),
-        h('p', { class: 'small', text: 'Your project has a vision board with pictures, quotes, ideas and milestones.' }),
-        h('a', { class: 'btn', style: 'display:inline-flex;align-items:center;text-decoration:none', href: '/vision.html', text: 'Open my vision board' })
-      ]));
-    }
-    app.appendChild([stepPartner, stepIdea, stepPlan, stepRun, stepPoints][state.step]());
-    app.appendChild(nav());
-    app.appendChild(h('div', { class: 'row' }, [h('button', { type: 'button', text: 'Start over', onclick: function () {
-      if (confirm('Erase your saved progress in this browser and start over?')) { state = fresh(); save(); render(); } } })]));
+    showStatus();
+    app.appendChild({ home: renderHome, email: renderEmail, list: renderList, run: renderRun }[view]());
   }
   render();
 })();
