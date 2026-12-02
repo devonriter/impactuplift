@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// Impact Uplift (impactuplift.org). Nobody signs in. A teacher's email is the key:
+// the app turns the email (trimmed, lowercased) into its SHA-256 hex string and keeps
+// that teacher's fundraisers at /teachers/{that string}/fundraisers. Anyone who knows
+// the email can open and edit those fundraisers (Devon decided this on Dec 2, 2026).
+// Nothing can list all teachers or all fundraisers, nothing can be deleted, and no
+// email address is stored. The copy of record is firestore.rules in the impactuplift
+// repo; the builder may not change it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /teachers/{teacherKey}/fundraisers/{fundraiserId} {
+      function validKey() {
+        return teacherKey.matches('^[0-9a-f]{64}$');
+      }
+      function validId() {
+        return fundraiserId.matches('^[A-Za-z0-9_-]{6,40}$');
+      }
+      function shortText(d, k, n) {
+        return !(k in d) || (d[k] is string && d[k].size() <= n);
+      }
+      function smallMap(d, k) {
+        return !(k in d) || (d[k] is map && d[k].size() <= 30);
+      }
+      function validData() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['title', 'partner', 'idea', 'step', 'plan', 'tasks',
+                                 'approval', 'report', 'vision', 'archived',
+                                 'createdAt', 'updatedAt'])
+          && shortText(d, 'title', 120)
+          && shortText(d, 'partner', 40)
+          && shortText(d, 'idea', 40)
+          && (!('step' in d) || (d.step is int && d.step >= 0 && d.step <= 20))
+          && smallMap(d, 'plan')
+          && (!('tasks' in d) || (d.tasks is list && d.tasks.size() <= 100))
+          && (!('approval' in d) || d.approval in ['none', 'pending', 'approved', 'declined'])
+          && smallMap(d, 'report')
+          && smallMap(d, 'vision')
+          && (!('archived' in d) || d.archived is bool)
+          && d.updatedAt == request.time;
+      }
+      allow get, list: if validKey();
+      allow create, update: if validKey() && validId() && validData();
+      allow delete: if false;
+    }
+  }
+}
