@@ -120,12 +120,84 @@ import * as store from '/js/store.js';
   var msg = null, lastStatus = 'idle';
   store.onStatus(function (s) { lastStatus = s; if (msg) msg.textContent = STATUS[s]; });
 
+  // ---- "Make a board for me" ----
+  // No outside AI service is used (that would need a third-party account). The board is built
+  // right here in the page from the words the student types, using the built-in picture list.
+  var KINDS = [
+    { words: ['bake', 'cookie', 'cupcake', 'brownie', 'pastry', 'treat', 'cake'], theme: 'sunrise', pics: ['Baked goods', 'Spread the word', 'Celebrate', 'Heart'],
+      quotes: ['Small treats can make a big difference.', 'Sweet things happen when a team shows up.'],
+      ideas: ['Make a menu with fair, invented prices', 'Ask the art club to make posters', 'Pick a date and a spot with our teacher'],
+      miles: ['Pick the date and place', 'Choose what we will bake', 'Make posters and tell people', 'Hold the sale', 'Share what we learned'] },
+    { words: ['car wash', 'wash', 'clean'], theme: 'ocean', pics: ['Car wash', 'Team strength', 'Spread the word', 'Celebrate'],
+      quotes: ['Many hands make a shiny difference.', 'Clean cars, bright futures.'],
+      ideas: ['Make signs people can see from the street', 'Plan a rain date', 'Get permission for the spot'],
+      miles: ['Pick a date and a rain date', 'Get permission for the spot', 'Gather buckets and sponges', 'Hold the car wash', 'Say thank you'] },
+    { words: ['clothes', 'clothing', 'coat', 'supply', 'supplies', 'drive', 'donation', 'collect', 'hygiene', 'food', 'can', 'canned', 'pantry', 'meal'], theme: 'forest', pics: ['Clothes', 'Food', 'Hygiene kits', 'Helping hands'],
+      quotes: ['A warm coat or a warm meal can change a whole day.', 'Giving starts with one box.'],
+      ideas: ['Set up a collection box in the hallway', 'Ask the partner what they need most', 'Make a poster that lists what to bring'],
+      miles: ['Ask the partner what they need', 'Set up collection boxes', 'Spread the word at school', 'Sort and pack everything', 'Deliver it with our teacher'] },
+    { words: ['sport', 'sports', 'tournament', 'game', 'basketball', 'soccer', 'football', 'volleyball', 'run', 'walk', 'race', '5k'], theme: 'night', pics: ['Sports', 'Team strength', 'Spread the word', 'Celebrate'],
+      quotes: ['Teamwork wins more than games.', 'Play hard, give back harder.'],
+      ideas: ['Make teams and a simple schedule', 'Ask a coach to help', 'Invent a fun prize for the winners'],
+      miles: ['Pick a date and a place', 'Make teams and a schedule', 'Tell the school', 'Play the tournament', 'Celebrate everyone who joined'] },
+    { words: ['talent', 'show', 'concert', 'music', 'dance', 'event', 'night', 'dinner', 'party', 'carnival', 'dance', 'art'], theme: 'sunrise', pics: ['Talent show', 'Celebrate', 'Spread the word', 'Detroit'],
+      quotes: ['Every talent counts when we use it for good.', 'Bring people together and good things follow.'],
+      ideas: ['Make a short program of acts', 'Ask the art club for posters', 'Plan who greets people at the door'],
+      miles: ['Pick a date and a room', 'Choose the acts or activities', 'Make posters and invite people', 'Hold the event', 'Share what we learned'] }
+  ];
+  var GENERIC = { theme: 'ocean', pics: ['Helping hands', 'Heart', 'Detroit', 'Star'],
+    quotes: ['Big change starts with a small team.', 'Detroit shows up for Detroit.'],
+    ideas: ['Ask our teacher for advice', 'Make a poster to tell people', 'Ask the partner what would help most'],
+    miles: ['Pick a date', 'Make a simple plan', 'Spread the word', 'Hold our fundraiser', 'Say thank you'] };
+
+  function generateBoard(text) {
+    var t = ' ' + text.toLowerCase() + ' ';
+    var kind = KINDS.filter(function (k) { return k.words.some(function (w) { return t.indexOf(' ' + w) > -1; }); })[0] || GENERIC;
+    var starter = (STARTERS[hub.partner] || [''])[0];
+    var short = text.length > 50 ? text.slice(0, 50).trim() + '…' : text;
+    var goal = ((hub.plan || {}).goal || '').trim();
+    var miles = kind.miles.slice();
+    if (goal) miles.push('Reach our goal: ' + goal.slice(0, 80));
+    return {
+      title: short + ' for ' + (PARTNERS[hub.partner] || 'our partner'),
+      theme: kind.theme,
+      pics: kind.pics.concat(['Heart']).filter(function (n, i, a) { return a.indexOf(n) === i; }).map(function (name) {
+        var p = PICS.filter(function (x) { return x[1] === name; })[0]; return { e: p[0], l: p[1] };
+      }),
+      quotes: kind.quotes.concat(starter).filter(Boolean).map(function (q) { return { text: q }; }),
+      ideas: kind.ideas.slice(),
+      milestones: miles.map(function (m) { return { text: m, done: false }; })
+    };
+  }
+
   function removeBtn(label, fn) { return h('button', { type: 'button', 'aria-label': 'Remove ' + label, text: 'Remove', onclick: fn }); }
 
   function render() {
     save();
     var goal = ((hub.plan || {}).goal || '').trim();
     app.innerHTML = '';
+
+    // Make-for-me panel. Nothing is changed until the student taps the button.
+    var gen = h('div', { class: 'panel' }, [h('h2', { text: 'Make a board for me' }),
+      h('p', { class: 'small', text: 'Tell us your fundraising idea or goal. We will fill in colors, pictures, quotes, ideas and milestones. You can change everything after. Do not type names.' })]);
+    gen.appendChild(h('label', { for: 'v-gen', text: 'Your fundraising idea or goal' }));
+    var gi = h('input', { id: 'v-gen', type: 'text', maxlength: '100', placeholder: 'Example: bake sale to help people find jobs' });
+    gen.appendChild(gi);
+    var gmsg = h('p', { class: 'msg', 'aria-live': 'polite' });
+    var gb = h('button', { type: 'button', class: 'primary', text: 'Make my board', onclick: function () {
+      var v = gi.value.trim();
+      if (!v) { gmsg.textContent = 'Type your idea or goal first.'; gi.focus(); return; }
+      var hasStuff = board.pics.length || board.ideas.length || board.milestones.length || board.quotes.length > 1;
+      if (hasStuff && !confirm('This will replace what is on your board now. Continue?')) return;
+      board = generateBoard(v);
+      render();
+      document.getElementById('v-gen-done').textContent = 'Your new board is ready. Change anything you like below.';
+    } });
+    gi.addEventListener('keydown', function (e) { if (e.key === 'Enter') gb.click(); });
+    gen.appendChild(h('div', { class: 'row' }, [gb]));
+    gen.appendChild(gmsg);
+    gen.appendChild(h('p', { id: 'v-gen-done', class: 'msg', 'aria-live': 'polite' }));
+    app.appendChild(gen);
     var b = h('section', { class: 'board t-' + board.theme, 'aria-label': 'Vision board' });
     b.appendChild(h('h2', { text: board.title }));
     b.appendChild(h('p', { class: 'small', style: 'color:inherit', text: 'Partner: ' + PARTNERS[hub.partner] + ' · Fundraiser: ' + IDEAS[hub.idea] }));
