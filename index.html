@@ -113,6 +113,7 @@
     <a class="nl" href="/partners.html">Our Partners</a>
     <a class="nl" href="/#ideas" id="nav-ideas">Fundraiser Ideas</a>
     <button type="button" class="nl" id="nav-dash">My Dashboard</button>
+    <a class="nl" href="/learning.html">Learning Center</a>
     <a class="nl" href="/promo.html">Resources</a>
     <span class="pts" id="nav-pts" role="status" hidden></span>
   </nav></header>
@@ -757,6 +758,15 @@ import * as store from '/js/store.js';
         h('button', { type: 'button', text: 'Open my vision board', onclick: function () {
           // Let the newest changes reach the database first, so the board page finds this fundraiser.
           store.whenSaved(1500).then(function () { location.href = '/vision.html?f=' + encodeURIComponent(fid); });
+        } })
+      ]));
+    }
+    if (state.partner && state.idea) {
+      box.appendChild(h('div', { class: 'card' }, [
+        h('h3', { text: 'Learning Center' }),
+        h('p', { class: 'small', text: 'Practice math, reading, history, science, art and business skills with this fundraiser. Your teacher reviews your work.' }),
+        h('button', { type: 'button', text: 'Open the Learning Center', onclick: function () {
+          store.whenSaved(1500).then(function () { location.href = '/learning.html?f=' + encodeURIComponent(fid); });
         } })
       ]));
     }
