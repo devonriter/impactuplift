@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning Center | Fundraiser Hub</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; max-width: 800px; margin-inline: auto; line-height: 1.6; color: #1f2933; background: #eef7f6; font-size: 1.05rem; }
+  h1 { font-size: 1.8rem; margin: .25rem 0; color: #115e59; border-bottom: 4px solid #facc15; padding-bottom: 6px; }
+  h2 { font-size: 1.4rem; margin: 20px 0 6px; color: #115e59; }
+  h3 { font-size: 1.15rem; margin: 0 0 4px; color: #0f766e; }
+  a { color: #0f766e; }
+  .notice { background: #e6f6f4; border: 2px solid #0f766e; padding: 10px 12px; border-radius: 8px; margin: 12px 0; font-size: .95rem; }
+  .warn { background: #fef3c7; border-color: #92400e; }
+  .small { font-size: .9rem; color: #4b5563; }
+  button, .btn { min-height: 48px; padding: 8px 18px; font-size: 1rem; border-radius: 8px; border: 2px solid #0f766e; background: #fff; color: #0f766e; cursor: pointer; font-family: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  button.primary { background: #facc15; border-color: #a16207; color: #134e4a; font-weight: 700; }
+  button.green { background: #115e59; border-color: #134e4a; color: #fff; font-weight: 700; }
+  button[aria-pressed="true"], button.on { background: #ccfbf1; border-width: 3px; font-weight: 700; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  .card { background: #fff; border: 2px solid #d1d5db; border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+  .grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
+  @media (min-width: 600px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  label { display: block; font-weight: 600; margin-top: 12px; }
+  input, select, textarea { width: 100%; min-height: 48px; padding: 8px; font-size: 1rem; font-family: inherit; border: 2px solid #6b7280; border-radius: 8px; background: #fff; }
+  textarea { min-height: 96px; }
+  .progress { background: #e5e7eb; border-radius: 6px; height: 12px; overflow: hidden; margin: 6px 0; }
+  .progress span { display: block; height: 100%; background: #facc15; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .9rem; font-weight: 700; border: 2px solid; }
+  .p-draft { color: #4b5563; border-color: #9ca3af; background: #f3f4f6; }
+  .p-sub { color: #92400e; border-color: #92400e; background: #fef3c7; }
+  .p-ok { color: #115e59; border-color: #115e59; background: #ccfbf1; }
+  .p-rev { color: #991b1b; border-color: #991b1b; background: #fee2e2; }
+  .lesson { background: #f0fdfa; border-left: 6px solid #0f766e; padding: 8px 12px; border-radius: 6px; }
+  .answer { background: #f9fafb; border: 1px solid #d1d5db; border-radius: 8px; padding: 6px 10px; margin: 6px 0; white-space: pre-wrap; }
+  .calc { background: #fef9c3; border: 2px solid #ca8a04; border-radius: 8px; padding: 8px 12px; margin-top: 10px; font-weight: 600; }
+  .feedback { background: #fff; border: 2px solid #0f766e; border-radius: 8px; padding: 8px 12px; margin-top: 10px; }
+</style>
+</head>
+<body>
+  <p><a class="btn" href="/">← Back to Fundraiser Hub</a></p>
+  <h1>Learning Center</h1>
+  <div class="notice" role="note">
+    <strong>Practice version.</strong> Your work is saved online with your fundraiser, so anyone who knows your teacher's email can see and edit it. Do not type names, emails, phone numbers or anything private. Use made-up numbers. Your teacher, not this website, decides grades and class credit.
+  </div>
+  <div id="app"></div>
+
+<script type="module">
+import * as store from '/js/store.js';
+(async function () {
+  // ---- The lessons ----
+  // Every activity has a short lesson, a few questions, and a "use it on your fundraiser" question.
+  var SUBJECTS = [
+    { id: 'math', icon: '🧮', name: 'Math', blurb: 'Budgets, percentages and totals.', acts: [
+      { id: 'math1', title: 'Budget and percent of goal',
+        lesson: 'A budget lists what you expect to spend (costs) and what you expect to earn (sales). Profit = sales − costs. To find the percent of your goal, divide your profit by your goal and multiply by 100. These dollar amounts are practice numbers only. No real money is collected.',
+        calc: true,
+        fields: [
+          ['goal', 'Your practice goal in dollars (example: 500)', 'number'],
+          ['costs', 'Total practice costs in dollars (supplies, flyers, and so on)', 'number'],
+          ['sales', 'Total practice sales in dollars you expect', 'number'],
+          ['apply', 'Apply it: which cost could you lower, and how would that change your profit?', 'text']
+        ] },
+      { id: 'math2', title: 'Track your totals',
+        lesson: 'A running total adds each new amount to the sum so far. Tracking totals each day shows whether you are on pace. If your goal is 300 and you want to finish in 5 days, you need about 300 ÷ 5 = 60 per day.',
+        fields: [
+          ['days', 'How many days will your fundraiser run?', 'number'],
+          ['perday', 'Goal ÷ days: about how much do you need per day (practice dollars)?', 'number'],
+          ['apply', 'Apply it: write 3 daily totals for a practice week and say if you are on pace.', 'text']
+        ] }
+    ] },
+    { id: 'english', icon: '📖', name: 'English / Reading', blurb: 'Read, understand and persuade.', acts: [
+      { id: 'eng1', title: 'Read and explain',
+        lesson: 'Read this passage. "Many Detroit organizations help people find stable work and safe housing. Volunteers and fundraisers give these programs more room to grow." The main idea is the one big point the whole passage makes. Details are the small facts that support it.',
+        fields: [
+          ['main', 'What is the main idea of the passage?', 'text'],
+          ['detail', 'Write one detail that supports it.', 'text'],
+          ['apply', 'Apply it: read the "Our Partners" page and write one fact about your partner in your own words.', 'text']
+        ] },
+      { id: 'eng2', title: 'Write a persuasive announcement',
+        lesson: 'A persuasive announcement has a hook (grab attention), a reason (why it matters), and a call to action (what to do and when). Keep it short and respectful.',
+        fields: [
+          ['hook', 'Hook: write one opening sentence.', 'text'],
+          ['reason', 'Reason: why does your fundraiser matter?', 'text'],
+          ['cta', 'Call to action: what should people do, and when?', 'text']
+        ] }
+    ] },
+    { id: 'history', icon: '🌍', name: 'World History', blurb: 'Communities, poverty and how groups help.', acts: [
+      { id: 'his1', title: 'Community history',
+        lesson: 'Cities change over time. Jobs, housing, and transportation shape which neighborhoods grow and which struggle. Historians ask: what happened, why, and who was affected?',
+        fields: [
+          ['q', 'Write one question about the history of Detroit that you could research.', 'text'],
+          ['source', 'Name one kind of source you could use (library book, museum, official website).', 'text'],
+          ['apply', 'Apply it: how could knowing this history help you explain why your partner is needed?', 'text']
+        ] },
+      { id: 'his2', title: 'How organizations support communities',
+        lesson: 'Throughout history, groups such as religious communities, unions and neighborhood groups have helped people in need. Today, nonprofits do this work with donations, volunteers and partnerships.',
+        fields: [
+          ['how', 'Describe two ways an organization can support a community.', 'text'],
+          ['compare', 'How is a school fundraiser like or different from that kind of help?', 'text']
+        ] }
+    ] },
+    { id: 'science', icon: '🔬', name: 'Science', blurb: 'Sustainability, health and resources.', acts: [
+      { id: 'sci1', title: 'Responsible use of resources',
+        lesson: 'Sustainability means using resources so there is enough for the future. Reusing, reducing waste and choosing simple materials all help. Public health means keeping a whole community safe and healthy, for example with clean hygiene supplies.',
+        fields: [
+          ['waste', 'List 2 ways your fundraiser could create less waste.', 'text'],
+          ['health', 'How could your fundraiser keep people healthy and safe (clean hands, food safety)?', 'text']
+        ] },
+      { id: 'sci2', title: 'Test a prediction',
+        lesson: 'A hypothesis is a prediction you can test. Example: "If we post flyers two days early, then more people will come." You test it by collecting data and comparing.',
+        fields: [
+          ['hyp', 'Write an "If... then..." hypothesis about your fundraiser.', 'text'],
+          ['data', 'What data would you collect to test it?', 'text'],
+          ['apply', 'Apply it: how will you change your plan if the data surprises you?', 'text']
+        ] }
+    ] },
+    { id: 'art', icon: '🎨', name: 'Art', blurb: 'Posters, logos and promotion.', acts: [
+      { id: 'art1', title: 'Plan a fundraiser poster',
+        lesson: 'Good posters use contrast (dark on light), a clear focal point, large readable text, and a few colors. The most important words should be the biggest.',
+        fields: [
+          ['focal', 'What is the focal point (the first thing people should see)?', 'text'],
+          ['colors', 'Which 2 or 3 colors will you use, and why?', 'text'],
+          ['words', 'Write the exact words on your poster (no names or private details).', 'text']
+        ] },
+      { id: 'art2', title: 'Design a logo idea',
+        lesson: 'A logo is a simple symbol that people remember. Simple shapes work best, and it should still be clear when it is small.',
+        fields: [
+          ['shape', 'Describe your logo using simple shapes.', 'text'],
+          ['meaning', 'What does your logo mean for your fundraiser?', 'text']
+        ] }
+    ] },
+    { id: 'business', icon: '💼', name: 'Business', blurb: 'Marketing, planning and entrepreneurship.', acts: [
+      { id: 'bus1', title: 'Know your audience',
+        lesson: 'Marketing starts with knowing who you want to reach and what matters to them. The best message for classmates may be different from the best message for neighbors.',
+        fields: [
+          ['aud', 'Who is your main audience?', 'text'],
+          ['msg', 'What message would matter most to them?', 'text'],
+          ['where', 'Where or how will you reach them?', 'text']
+        ] },
+      { id: 'bus2', title: 'Project plan',
+        lesson: 'A project plan breaks a big goal into tasks, roles and deadlines. Entrepreneurs also think about risks: what could go wrong, and what is the backup plan?',
+        fields: [
+          ['tasks', 'List 3 tasks and when each is due.', 'text'],
+          ['roles', 'Which roles do you need, and how many people for each (for example "Promotion: 2 people")? Do not write names.', 'text'],
+          ['risk', 'What is one risk and your backup plan?', 'text']
+        ] }
+    ] }
+  ];
+  var ALL = [];
+  SUBJECTS.forEach(function (s) { s.acts.forEach(function (a) { a.subject = s.id; ALL.push(a); }); });
+  var TOTAL = ALL.length;
+  var MAXTEXT = 500;
+
+  var app = document.getElementById('app');
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') el.textContent = attrs[k];
+      else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] === true) el.setAttribute(k, '');
+      else if (attrs[k] !== false && attrs[k] != null) el.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  }
+  function msgBox(text) {
+    app.innerHTML = '';
+    app.appendChild(h('div', { class: 'card' }, [h('p', { text: text }), h('a', { class: 'btn primary', href: '/', text: 'Go to the Fundraiser Hub' })]));
+  }
+
+  // ---- Who and which fundraiser ----
+  var email = store.getTeacherEmail();
+  if (!email) { msgBox('The Learning Center saves your work with a fundraiser. Open the hub, enter your teacher email and start a fundraiser first.'); return; }
+  var hash = await store.hashEmail(email);
+  var fid = new URLSearchParams(location.search).get('f') || '';
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(fid)) fid = '';
+  var docs = null, loadErr = false;
+  var mode = 'student';   // or 'teacher'
+  var openSubject = '';
+  var saveState = 'idle';
+
+  var STATUS = { idle: 'Saved online.', saving: 'Saving…', offline: 'Not saved yet. We cannot reach the database. It will save when the connection is back, so keep this page open.', error: 'Something stopped your work from saving. Please tell your teacher.' };
+  var statusEl = h('p', { class: 'notice', role: 'status', 'aria-live': 'polite', text: STATUS.idle });
+  store.onStatus(function (s) { saveState = s; statusEl.textContent = STATUS[s]; });
+
+  function current() { return docs ? docs.filter(function (d) { return d.id === fid; })[0] : null; }
+  function learningOf(d) { return d && d.report && d.report.learning && typeof d.report.learning === 'object' ? d.report.learning : {}; }
+  function entry(d, id) {
+    var l = learningOf(d), e = l[id];
+    return e && typeof e === 'object' ? e : { a: {}, s: 'd', r: '', fb: '' };
+  }
+  function putEntry(d, id, e) {
+    d.report = Object.assign({}, d.report || {});
+    var l = Object.assign({}, learningOf(d)); l[id] = e; d.report.learning = l;
+    store.saveFundraiser(hash, d.id, { report: d.report });
+  }
+  function doneCount(d, subj) {
+    var n = 0;
+    ALL.forEach(function (a) { if ((!subj || a.subject === subj) && entry(d, a.id).s !== 'd') n++; });
+    return n;
+  }
+  function pillFor(e) {
+    if (e.r === 'ok') return h('span', { class: 'pill p-ok', text: 'Teacher: meets class requirements' });
+    if (e.r === 'rev') return h('span', { class: 'pill p-rev', text: 'Teacher: needs more work' });
+    if (e.s === 's') return h('span', { class: 'pill p-sub', text: 'Submitted, waiting for teacher' });
+    return h('span', { class: 'pill p-draft', text: 'In progress' });
+  }
+
+  // ---- Student view ----
+  function renderStudent() {
+    var box = h('div', {});
+    var list = (docs || []).filter(function (d) { return !d.archived; });
+    var sel = h('select', { id: 'pick', onchange: function () {
+      fid = sel.value; history.replaceState(null, '', fid ? '?f=' + encodeURIComponent(fid) : location.pathname); render();
+    } }, [h('option', { value: '', text: list.length ? 'Choose your fundraiser…' : 'No fundraisers yet' })]);
+    list.forEach(function (d) { var o = h('option', { value: d.id, text: d.title || 'Untitled fundraiser' }); if (d.id === fid) o.selected = true; sel.appendChild(o); });
+    box.appendChild(h('label', { for: 'pick', text: 'Which fundraiser are you learning with?' }));
+    box.appendChild(sel);
+    var d = current();
+    if (!d) {
+      box.appendChild(h('p', { class: 'small', text: list.length ? 'Choose a fundraiser so your work can be saved. You can read the subjects below, but you cannot save yet.' : 'Start a fundraiser in the hub first. You can read the subjects below, but you cannot save yet.' }));
+    } else {
+      var n = doneCount(d);
+      box.appendChild(h('div', { class: 'card' }, [
+        h('h3', { text: 'Your activity progress' }),
+        h('p', { text: n + ' of ' + TOTAL + ' activities submitted' }),
+        h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(TOTAL), 'aria-valuenow': String(n), 'aria-label': 'Activities submitted' }, [h('span', { style: 'width:' + Math.round(n / TOTAL * 100) + '%' })]),
+        h('p', { class: 'small', text: 'Submitting sends your work to your teacher for review. Your teacher decides if it meets class requirements.' })
+      ]));
+    }
+    box.appendChild(h('h2', { text: 'Choose a subject' }));
+    var grid = h('div', { class: 'grid' });
+    SUBJECTS.forEach(function (s) {
+      var c = d ? doneCount(d, s.id) : 0;
+      grid.appendChild(h('button', { type: 'button', 'aria-pressed': openSubject === s.id ? 'true' : 'false', style: 'flex-direction:column;align-items:flex-start;text-align:left;', onclick: function () {
+        openSubject = openSubject === s.id ? '' : s.id; render();
+      } }, [h('strong', { text: s.icon + ' ' + s.name }), h('span', { class: 'small', text: s.blurb + (d ? ' (' + c + ' of ' + s.acts.length + ' submitted)' : '') })]));
+    });
+    box.appendChild(grid);
+    SUBJECTS.forEach(function (s) { if (s.id === openSubject) s.acts.forEach(function (a) { box.appendChild(activityCard(a, d)); }); });
+    return box;
+  }
+
+  function calcText(a, e) {
+    var g = parseFloat(e.a.goal), c = parseFloat(e.a.costs), s = parseFloat(e.a.sales);
+    if (isNaN(g) || isNaN(c) || isNaN(s)) return 'Fill in all three numbers to see your profit and percent of goal.';
+    var p = s - c;
+    return 'Profit = ' + s + ' − ' + c + ' = $' + (Math.round(p * 100) / 100) + '.  ' + (g > 0 ? 'Percent of goal = ' + (Math.round(p / g * 1000) / 10) + '%.' : 'Enter a goal above 0 to see the percent.');
+  }
+
+  function activityCard(a, d) {
+    var e = d ? entry(d, a.id) : { a: {}, s: 'd', r: '', fb: '' };
+    var card = h('section', { class: 'card', 'aria-label': a.title }, [h('h3', { text: a.title }), d ? pillFor(e) : null, h('p', { class: 'lesson', text: a.lesson })]);
+    var calc = a.calc ? h('div', { class: 'calc', 'aria-live': 'polite', text: calcText(a, e) }) : null;
+    a.fields.forEach(function (f) {
+      var id = a.id + '-' + f[0];
+      var inp = f[2] === 'number'
+        ? h('input', { id: id, type: 'number', inputmode: 'decimal', min: '0', step: 'any', disabled: !d })
+        : h('textarea', { id: id, maxlength: String(MAXTEXT), disabled: !d });
+      inp.value = e.a[f[0]] || '';
+      inp.addEventListener('input', function () {
+        e.a[f[0]] = inp.value.slice(0, MAXTEXT);
+        if (calc) calc.textContent = calcText(a, e);
+        if (e.s === 's') { e.s = 'd'; e.r = ''; }   // editing after submitting means it needs to be sent again
+        putEntry(d, a.id, e);
+      });
+      card.appendChild(h('label', { for: id, text: f[1] }));
+      card.appendChild(inp);
+    });
+    if (calc) card.appendChild(calc);
+    if (e.fb) card.appendChild(h('div', { class: 'feedback' }, [h('strong', { text: 'Teacher feedback: ' }), document.createTextNode(e.fb)]));
+    if (d) {
+      var filled = a.fields.some(function (f) { return (e.a[f[0]] || '').trim(); });
+      card.appendChild(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'green', disabled: !filled || e.s === 's' || e.r === 'ok',
+        text: e.s === 's' ? 'Submitted' : (e.r === 'rev' ? 'Submit again for review' : 'Submit for teacher review'), onclick: function () {
+          e.s = 's'; e.r = ''; putEntry(d, a.id, e); render();
+        } })]));
+      if (!filled) card.appendChild(h('p', { class: 'small', text: 'Answer at least one question to submit.' }));
+    } else card.appendChild(h('p', { class: 'small', text: 'Choose a fundraiser above to save and submit your answers.' }));
+    return card;
+  }
+
+  // ---- Teacher view ----
+  function renderTeacher() {
+    var box = h('div', {}, [
+      h('h2', { text: 'Teacher review' }),
+      h('div', { class: 'notice warn', role: 'note', text: 'Anyone who knows this teacher email can open this review page, because the app has no sign-in. Your feedback is only a note. You decide grades and academic credit in your own class. This website does not give credit or grades.' })
+    ]);
+    var any = false;
+    (docs || []).filter(function (d) { return !d.archived; }).forEach(function (d) {
+      var items = ALL.filter(function (a) { var e = entry(d, a.id); return e.s === 's' || e.r; });
+      if (!items.length) return;
+      any = true;
+      var sec = h('div', { class: 'card' }, [h('h3', { text: d.title || 'Untitled fundraiser' }), h('p', { class: 'small', text: doneCount(d) + ' of ' + TOTAL + ' activities submitted' })]);
+      items.forEach(function (a) {
+        var e = entry(d, a.id);
+        var sub = SUBJECTS.filter(function (s) { return s.id === a.subject; })[0];
+        var item = h('div', { style: 'border-top:2px solid #e5e7eb;margin-top:10px;padding-top:6px;' }, [h('strong', { text: sub.name + ': ' + a.title + ' ' }), pillFor(e)]);
+        a.fields.forEach(function (f) {
+          item.appendChild(h('div', { class: 'small', text: f[1] }));
+          item.appendChild(h('div', { class: 'answer', text: e.a[f[0]] || '(no answer)' }));
+        });
+        var fid2 = 'fb-' + d.id + '-' + a.id;
+        var fb = h('textarea', { id: fid2, maxlength: '300' }); fb.value = e.fb || '';
+        fb.addEventListener('input', function () { e.fb = fb.value.slice(0, 300); putEntry(d, a.id, e); });
+        item.appendChild(h('label', { for: fid2, text: 'Feedback for the student (do not use their name)' }));
+        item.appendChild(fb);
+        item.appendChild(h('div', { class: 'row' }, [
+          h('button', { type: 'button', class: e.r === 'ok' ? 'on' : '', text: 'Meets class requirements', onclick: function () { e.r = 'ok'; putEntry(d, a.id, e); render(); } }),
+          h('button', { type: 'button', class: e.r === 'rev' ? 'on' : '', text: 'Needs more work', onclick: function () { e.r = 'rev'; putEntry(d, a.id, e); render(); } })
+        ]));
+        sec.appendChild(item);
+      });
+      box.appendChild(sec);
+    });
+    if (!any) box.appendChild(h('p', { text: 'No submitted work yet for this teacher email.' }));
+    return box;
+  }
+
+  function render() {
+    var y = window.scrollY;
+    app.innerHTML = '';
+    app.appendChild(h('div', { class: 'row' }, [
+      h('button', { type: 'button', 'aria-pressed': mode === 'student' ? 'true' : 'false', text: 'Student view', onclick: function () { mode = 'student'; render(); } }),
+      h('button', { type: 'button', 'aria-pressed': mode === 'teacher' ? 'true' : 'false', text: 'Teacher review', onclick: function () { mode = 'teacher'; render(); } })
+    ]));
+    app.appendChild(statusEl);
+    if (loadErr) app.appendChild(h('div', { class: 'card' }, [h('p', { text: 'We cannot reach the database right now, so saved fundraisers cannot load. Please try again in a moment.' })]));
+    else if (!docs) app.appendChild(h('p', { text: 'Loading…', 'aria-live': 'polite' }));
+    else app.appendChild(mode === 'teacher' ? renderTeacher() : renderStudent());
+    window.scrollTo(0, y);
+  }
+
+  render();
+  store.watchFundraisers(hash, function (list, err) {
+    if (err) { loadErr = true; render(); return; }
+    loadErr = false;
+    var first = !docs;
+    // Do not redraw while someone is typing, so the cursor does not jump.
+    var typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && app.contains(document.activeElement);
+    // Keep local edits that are still waiting to be saved.
+    if (docs && typing) {
+      var cur = current(), fresh = list.filter(function (d) { return d.id === fid; })[0];
+      docs = list;
+      if (cur && fresh) { fresh.report = cur.report; }
+      return;
+    }
+    docs = list; if (first || !typing) render();
+  });
+})();
+</script>
+  <script src="/build-stamp.js"></script>
+</body>
+</html>
