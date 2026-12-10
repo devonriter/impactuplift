@@ -628,6 +628,21 @@ import * as store from '/js/store.js';
       h('div', { class: 'points', text: (cr ? cr.p.total : 0) + ' / 120' }),
       h('p', { class: 'small', text: cr ? 'Points come from the steps you have finished. They are not based on money raised.' : 'You have not earned any points yet. Finish steps in a fundraiser to earn them.' })]);
 
+    // Class leaderboard: fundraiser teams (not individual students) ranked by points
+    var board = h('div', { class: 'card' });
+    var ranked = (homeList || []).map(function (x) { return { f: x, p: creditFor(x).p.total }; })
+      .sort(function (a, b) { return b.p - a.p; }).slice(0, 10);
+    if (!ranked.length) board.appendChild(h('p', { text: email ? 'No fundraisers to rank yet. Start one and it will show up here.' : 'Enter your teacher\'s email to see your class leaderboard.' }));
+    else {
+      var ol = h('ol', {});
+      ranked.forEach(function (r, i) {
+        var mine = f && r.f.id === f.id;
+        ol.appendChild(h('li', {}, [h('strong', { text: '#' + (i + 1) + ' ' }), (r.f.title || 'Untitled') + ' · ' + r.p + ' points' + (mine ? ' (your latest)' : '')]));
+      });
+      board.appendChild(ol);
+    }
+    board.appendChild(h('p', { class: 'small', text: 'Ranks fundraiser teams in this teacher\'s class by points for steps finished, not money raised. It updates by itself when points change. It never shows who is on a team.' }));
+
     var mission = h('section', { class: 'mission', 'aria-labelledby': 'mission-h' }, [
       h('div', { class: 'txt' }, [h('h2', { id: 'mission-h', text: 'Together, we can build a stronger Detroit.' }),
         h('a', { class: 'btn yellow', href: '/partners.html', text: 'Learn More About Our Mission' })])]);
@@ -641,6 +656,7 @@ import * as store from '/js/store.js';
       h('p', { class: 'small', text: 'Difficulty and time are rough planning estimates to help you compare ideas.' }),
       h('h2', { class: 'section-title', id: 'dashboard', tabindex: '-1', text: 'My Fundraiser Dashboard' }), dash,
       h('h2', { class: 'section-title', text: 'Your Points & Badges' }), pts, bgrid,
+      h('h2', { class: 'section-title', text: 'Class Leaderboard' }), board,
       mission
     ]);
   }
