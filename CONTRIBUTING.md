@@ -13,7 +13,7 @@ Pull requests are welcome for fixes, accessibility and performance. Keep the app
 ## Rules everyone follows
 
 - No real information about the people the partners serve, and no real donations or payment links.
-- First names only for students. No photos, emails or phone numbers.
+- No student names, not even first names: sign requests with your team name. No photos, emails or phone numbers.
 - Be kind. The people reading and answering issues include high school students.
 
 By contributing, you agree that your contribution is licensed under the [MIT License](LICENSE).

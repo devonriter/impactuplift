@@ -29,7 +29,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Ideas and bug reports are welcome as iss
 ## Privacy and safety
 
 - No real information about the people the partners serve, ever.
-- Students are named by first name only.
+- Students are never named, not even by first name. Requests are signed with a team name.
 - The app collects as little as possible: no sign-ups, and progress is saved only in the visitor's browser.
 - Everything in this repo is public.
 
