@@ -52,7 +52,7 @@
       <option value="drmm">Detroit Rescue Mission Ministries</option>
     </select>
     <label for="f-what">What are we doing? (short)</label>
-    <input id="f-what" maxlength="80" placeholder="Example: a bake sale">
+    <input id="f-what" maxlength="80" placeholder="Example: posters and a short video">
     <label for="f-when">When and where?</label>
     <input id="f-when" maxlength="80" placeholder="Example: Friday, May 8 after school at the main entrance">
     <label for="f-goal">Our goal (optional, only a goal you really have)</label>
@@ -85,6 +85,9 @@
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem('promoCenter') || '{}'); } catch (e) {}
   KEYS.forEach(function (k) { if (typeof saved[k] === 'string') el[k].value = saved[k]; });
+  // The campaign steps open this page with the campaign name, partner and goal filled in.
+  var q = new URLSearchParams(location.search);
+  KEYS.forEach(function (k) { var v = q.get(k); if (v) el[k].value = v.slice(0, 80); });
   if (!PARTNERS[el.partner.value]) el.partner.value = 'bwd';
 
   function vals() {

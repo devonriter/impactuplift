@@ -63,6 +63,7 @@
 
 <script type="module">
 import * as store from '/js/store.js';
+import { kitFor, connectPrompts } from '/js/subjects.js';
 (function () {
   var SUBJECTS = ['English', 'Math', 'Science', 'History', 'Art', 'Business', 'Other'];
   // Starter rubrics (4 to 6 rows). Teachers can edit every row.
@@ -77,7 +78,15 @@ import * as store from '/js/store.js';
   };
   var PARTNER_NAMES = { bwd: 'Better Way Detroit', drmm: 'Detroit Rescue Mission Ministries' };
   var PLAN_LABELS = [['name', 'Name'], ['goal', 'Goal'], ['date', 'Date'], ['location', 'Where'], ['roles', 'Jobs (how many people)'], ['materials', 'Materials'], ['promo', 'Promotion']];
-  var STEP_NAMES = ['Choose a partner', 'Choose a fundraiser', 'Plan it', 'Run it', 'Points & report'];
+  var STEP_NAMES = ['Learn the partner', 'Connect to our class', 'Plan the campaign', 'Make the materials', 'Share and track', 'Reflect'];
+  var CHANNEL_NAMES = { posters: 'Posters or flyers', videos: 'Short videos', social: 'Social posts', speech: 'A speech or presentation', letters: 'Letters or emails to family and community', donate: 'A donation page (the partner\'s own page)' };
+  var FIXED_LABELS = {
+    learn: [['fact', 'A fact they learned']],
+    plan: [['name', 'Campaign name'], ['audience', 'Audience'], ['message', 'Main message'], ['channels', 'Where they will share it'], ['goal', 'Goal'], ['jobs', 'Jobs (how many people)']],
+    make: [['made', 'What they made']],
+    share: [['where', 'Where they shared it'], ['reach', 'About how many people saw it'], ['donations', 'Donations they know of (self-reported)']],
+    reflect: [['learned', 'What they learned'], ['worked', 'What worked'], ['change', 'What they would change']]
+  };
   var SCORES = [['', '–'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
 
   var app = document.getElementById('app');
@@ -311,11 +320,22 @@ import * as store from '/js/store.js';
     var card = h('div', { class: 'card' });
     card.appendChild(h('h3', { text: f.title || 'Untitled campaign' }));
     card.appendChild(h('p', {}, [h('span', { class: 'pill ' + ap, text: APTEXT[ap] })]));
-    card.appendChild(h('p', { class: 'small', text: 'Partner: ' + (PARTNER_NAMES[f.partner] || 'not chosen yet') + ' · Step ' + ((f.step || 0) + 1) + ' of 5: ' + (STEP_NAMES[f.step || 0] || '') }));
+    card.appendChild(h('p', { class: 'small', text: 'Partner: ' + (PARTNER_NAMES[f.partner] || 'not chosen yet') + ' · Step ' + ((f.step || 0) + 1) + ' of 6: ' + (STEP_NAMES[f.step || 0] || '') }));
     var dl = h('dl', { class: 'plan' });
     PLAN_LABELS.forEach(function (p) { if (typeof pl[p[0]] === 'string' && pl[p[0]].trim()) { dl.appendChild(h('dt', { text: p[1] })); dl.appendChild(h('dd', { text: pl[p[0]] })); } });
-    Object.keys(camp).sort().forEach(function (k) { var v = camp[k]; if (typeof v === 'string' && v.trim()) { dl.appendChild(h('dt', { text: k })); dl.appendChild(h('dd', { text: v })); } });
-    card.appendChild(dl.children.length ? h('details', { open: true }, [h('summary', { text: 'Plan and materials' }), dl]) : h('p', { class: 'small', text: 'No plan written yet.' }));
+    var kit = kitFor(c ? c.subject : '');
+    var groups = [['learn', 'Step 1', FIXED_LABELS.learn], ['connect', 'Step 2', connectPrompts(kit)], ['plan', 'Step 3', FIXED_LABELS.plan],
+      ['make', 'Step 4', kit.make.fields.concat(FIXED_LABELS.make)], ['share', 'Step 5', FIXED_LABELS.share], ['reflect', 'Step 6', FIXED_LABELS.reflect]];
+    groups.forEach(function (g) {
+      var vals = camp[g[0]] && typeof camp[g[0]] === 'object' ? camp[g[0]] : {};
+      g[2].forEach(function (p) {
+        var v = vals[p[0]];
+        if (g[0] === 'plan' && p[0] === 'channels' && typeof v === 'string') v = v.split(',').map(function (x) { return CHANNEL_NAMES[x] || ''; }).filter(Boolean).join(', ');
+        if (v != null && String(v).trim()) { dl.appendChild(h('dt', { text: g[1] + ': ' + p[1] })); dl.appendChild(h('dd', { text: String(v) })); }
+      });
+    });
+    if (camp.ready) { dl.appendChild(h('dt', { text: 'Materials' })); dl.appendChild(h('dd', { text: 'Marked ready to share' })); }
+    card.appendChild(dl.children.length ? h('details', { open: true }, [h('summary', { text: 'Campaign work so far' }), dl]) : h('p', { class: 'small', text: 'No plan written yet.' }));
 
     var note = h('textarea', { id: 'note-' + f.id, rows: 3, maxlength: 500 }); note.value = typeof fb.note === 'string' ? fb.note : '';
     var msg = h('p', { class: 'msg', 'aria-live': 'polite' });
