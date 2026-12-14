@@ -50,6 +50,8 @@
   </div>
   <div id="app"></div>
 
+<script src="/js/qrcode.js"></script>
+<script src="/js/donate.js"></script>
 <script type="module">
 import * as store from '/js/store.js';
 import { subjectKey } from '/js/subjects.js';
@@ -128,6 +130,8 @@ import { subjectKey } from '/js/subjects.js';
   var channelNames = str(plan.channels).split(',').map(function (id) { return CHANNELS[id]; }).filter(Boolean).join(', ');
   var goal = str(plan.goal);
   var skey = subjectKey(subject);
+  // The donation link for this campaign (group link, then class link, then the official page). Never changed.
+  var D = window.Donate, dinfo = D.resolve(hub.partner, cls, camp), draised = D.raisedOf(camp);
 
   // One board per campaign, saved inside the campaign (the vision map).
   var board = hub.vision && hub.vision.title ? hub.vision : null;
@@ -159,7 +163,7 @@ import { subjectKey } from '/js/subjects.js';
     var planOk = ['audience', 'message', 'goal', 'jobs', 'channels'].every(function (k) { return str(plan[k]); });
     var made = !!(camp.ready || str(make.made));
     return [['Finish the plan', planOk], ['Plan approved', hub.approval === 'approved'], ['First materials made', made],
-      ['Campaign shared', !!str(share.where)], ['Goal check', !!(str(share.reach) || str(share.donations))], ['Reflection done', !!reflect.done]]
+      ['Campaign shared', !!str(share.where)], ['Goal check', !!(str(share.reach) || draised)], ['Reflection done', !!reflect.done]]
       .map(function (m) { return { text: m[0], done: !!m[1] }; });
   }
 
@@ -213,6 +217,12 @@ import { subjectKey } from '/js/subjects.js';
     b.appendChild(h('p', { text: 'Main message: ' + (board.message || 'not set yet. Add it below or in Step 3.') }));
     if (channelNames) b.appendChild(h('p', { text: 'Where we will share it: ' + channelNames }));
     b.appendChild(h('p', { text: 'Our goal: ' + (goal || 'not set yet. Add it in Step 3 (Plan the campaign).') }));
+    b.appendChild(h('h2', { text: 'Where to give' }));
+    b.appendChild(h('p', {}, [h('strong', { text: D.label(dinfo) + ': ' }), h('a', { href: dinfo.url, target: '_blank', rel: 'noopener', style: 'color:inherit;word-break:break-all', text: dinfo.url })]));
+    if (!dinfo.tracked) b.appendChild(h('p', { class: 'small', style: 'color:inherit', text: D.NO_TRACK }));
+    var qr = D.qrCanvas(dinfo.url, 'Scan to give');
+    if (qr) { qr.setAttribute('role', 'img'); qr.setAttribute('aria-label', 'QR code that opens the donation link'); qr.style.cssText = 'max-width:200px;height:auto;border-radius:8px'; b.appendChild(qr); }
+    if (draised) b.appendChild(h('p', { text: 'Raised through our link: ' + D.money(draised.amount) + '. ' + D.reportedBy(hub.partner, draised) + '.' }));
 
     b.appendChild(h('h2', { text: 'Pictures' }));
     if (!board.pics.length) b.appendChild(h('p', { text: 'No pictures yet. Add some below.' }));

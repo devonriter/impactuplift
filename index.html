@@ -33,6 +33,7 @@
   input, select, textarea { width: 100%; min-height: 48px; padding: 8px; font-size: 1rem; font-family: inherit; border: 2px solid #6b7280; border-radius: 8px; background: #fff; }
   .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; background: #fff; border: 2px solid #d1d5db; border-radius: 10px; padding: 10px; }
   .check input { width: 28px; min-height: 28px; flex: none; }
+  .link { word-break: break-all; font-family: ui-monospace, monospace; background: #f3f4f6; border-radius: 6px; padding: 6px 8px; font-size: .85rem; }
   .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .9rem; font-weight: 700; border: 2px solid; }
   .pending { color: #92400e; border-color: #92400e; background: #fef3c7; }
   .approved { color: #115e59; border-color: #115e59; background: #ccfbf1; }
@@ -126,6 +127,8 @@
   <div id="app"></div>
   </main>
 
+<script src="/js/qrcode.js"></script>
+<script src="/js/donate.js"></script>
 <script type="module" src="/js/app.js"></script>
   <script src="/build-stamp.js"></script>
 </body>
