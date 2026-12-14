@@ -3,6 +3,8 @@
 import * as store from '/js/store.js';
 import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
 
+var D = window.Donate;   // donation link helpers (/js/donate.js)
+
 (function () {
   var KEY = 'fundraiserHub.v1';
   var VISION_KEY = 'fundraiserHub.visionBoards.v1';
@@ -43,7 +45,7 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
   // ---- A campaign's state ----
   function freshCamp() { return { learn: {}, connect: {}, plan: {}, make: {}, share: {}, reflect: {}, act: {}, ready: false }; }
   function fresh() {
-    return { step: 0, partner: '', classId: '', approval: 'none', approved: false, feedback: {}, camp: freshCamp(), report: {} };
+    return { step: 0, partner: '', classId: '', approval: 'none', approved: false, feedback: {}, camp: freshCamp(), report: {}, link: '', raised: null };
   }
   function obj(x) { return x && typeof x === 'object' && !Array.isArray(x) ? Object.assign({}, x) : {}; }
   // Turns a saved fundraiser (new campaign, old fundraiser, or old browser progress) into the app's state.
@@ -58,6 +60,11 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
     f.report = obj(d.report); delete f.report.submitted;
     var step = Math.max(0, parseInt(d.step, 10) || 0);
     var c = d.campaign;
+    // The group's own donation link and the total the partner reported are set by the teacher. Students only read them.
+    if (c && typeof c === 'object') {
+      f.link = typeof c.link === 'string' ? c.link : '';
+      f.raised = D.raisedOf(c);
+    }
     if (c && typeof c === 'object' && c.v === 1) {
       f.step = Math.min(LAST, step);
       ['learn', 'connect', 'plan', 'make', 'share', 'reflect', 'act'].forEach(function (k) { f.camp[k] = obj(c[k]); });
@@ -67,7 +74,6 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
       // An older fundraiser: keep what still fits and land on the closest new step.
       var pl = obj(d.plan), rep = obj(d.report);
       f.camp.plan = { name: pl.name || '', goal: pl.goal || '', jobs: pl.roles || '', message: pl.promo || '' };
-      f.camp.share = { donations: rep.amount || '' };
       f.camp.reflect = { learned: rep.learned || '', worked: rep.well || '' };
       if (rep.submitted || d.submitted) f.camp.reflect.done = true;
       f.step = [0, 1, 2, f.approved ? 3 : 2, 5][Math.min(4, step)];
@@ -76,6 +82,43 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
   }
   function currentKit() { var c = getCls(state.classId); return kitFor(c ? c.subject : ''); }
   function partnerOf(id) { return find(PARTNERS, id); }
+  // Which donation link this campaign uses: the group's own link, then the class link, then the partner's official page.
+  function linkInfo() { return D.resolve(state.partner, getCls(state.classId), { link: state.link }); }
+  function linkBox(info, title) {
+    var els = [h('h3', { text: title || 'Donation link' }),
+      h('p', {}, [h('span', { class: 'pill ' + (info.tracked ? 'approved' : 'pending'), text: D.label(info) })]),
+      h('p', { class: 'link' }, [h('a', { href: info.url, target: '_blank', rel: 'noopener', text: info.url })])];
+    if (!info.tracked) els.push(h('p', { class: 'small', text: D.NO_TRACK }));
+    return els;
+  }
+  // The total the partner reported through our link, as a bar toward the goal when the goal has a dollar amount.
+  function raisedCard(raised, partnerId, goalText, heading) {
+    var kids = [h('h3', { text: heading || 'Raised through our link' })];
+    if (!raised) {
+      kids.push(h('p', { text: 'Nothing reported yet. The partner tells your teacher what came in through your link, and your teacher adds it here.' }));
+    } else {
+      var goal = D.goalAmount(goalText), pct = goal ? Math.min(100, Math.round(raised.amount / goal * 100)) : 0;
+      kids.push(h('div', { class: 'points', text: D.money(raised.amount) + (goal ? ' of ' + D.money(goal) : '') }));
+      if (goal) kids.push(h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct, 'aria-label': 'Raised toward our goal' }, [h('span', { style: 'width:' + pct + '%' })]));
+      else kids.push(h('p', { class: 'small', text: 'Put a dollar goal like "$200" in Step 3 to see a progress bar.' }));
+      kids.push(h('p', { class: 'small', text: D.reportedBy(partnerId, raised) }));
+    }
+    return h('div', { class: 'card' + (raised ? ' sel' : '') }, kids);
+  }
+  // QR code for the donation link, with download and print buttons.
+  function qrBlock(info) {
+    var cv = D.qrCanvas(info.url, 'Scan to give');
+    var wrap = h('div', {}, [h('h3', { text: 'QR code for your donation link' })]);
+    if (!cv) { wrap.appendChild(h('p', { class: 'small', text: 'We could not make a QR code for this link. You can still share the link above.' })); return wrap; }
+    cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'QR code that opens your donation link'); cv.style.cssText = 'max-width:240px;height:auto;border:2px solid #d1d5db;border-radius:8px';
+    var msg = h('p', { class: 'msg', 'aria-live': 'polite' });
+    wrap.appendChild(cv);
+    wrap.appendChild(h('div', { class: 'row' }, [
+      h('button', { type: 'button', text: 'Download QR code (PNG)', onclick: function () { D.downloadCanvas(cv, 'donation-qr-code.png', function (ok) { msg.textContent = ok ? 'QR code downloaded.' : 'Could not make the picture. Try a screenshot instead.'; }); } }),
+      h('button', { type: 'button', text: 'Print QR code', onclick: function () { D.printCanvas(cv); } })]));
+    wrap.appendChild(msg);
+    return wrap;
+  }
   function titleOf() {
     var t = (state.camp.plan.name || '').trim();
     if (!t) {
@@ -276,6 +319,8 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
       box.appendChild(h('div', { class: 'card' + (sel ? ' sel' : '') }, [
         h('h3', { text: p.name }), h('p', { text: p.text }), h('p', { class: 'small', text: p.needs }),
         h('p', {}, [h('a', { href: '/partners.html#' + (p.id === 'bwd' ? 'better-way-detroit' : 'drmm'), text: 'Learn about ' + p.name + ' (history, mission, how to help)' })]),
+        sel ? h('div', { class: 'small' }, [h('strong', { text: 'Where gifts go (' + D.label(linkInfo()).toLowerCase() + '): ' }), h('a', { href: linkInfo().url, target: '_blank', rel: 'noopener', text: linkInfo().url })]) : null,
+        sel && !linkInfo().tracked ? h('p', { class: 'small', text: D.NO_TRACK }) : null,
         h('button', { type: 'button', class: sel ? 'green' : 'primary', 'aria-pressed': sel, text: sel ? 'Selected ✓' : 'Choose ' + p.name,
           onclick: function () { state.partner = p.id; save(); render(); } })
       ]));
@@ -365,6 +410,8 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
     if ((p.goal || '').trim()) q.set('goal', p.goal.trim().slice(0, 60));
     if ((p.audience || '').trim()) q.set('audience', p.audience.trim().slice(0, 100));
     if ((p.message || '').trim()) q.set('message', p.message.trim().slice(0, 160));
+    var info = linkInfo();
+    if (info.url) { q.set('dl', info.url); q.set('tr', info.tracked ? '1' : '0'); }
     return '/promo.html?' + q.toString();
   }
   function boardButton(label, cls) {
@@ -376,6 +423,7 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
   function stepMake() {
     var kit = currentKit();
     var box = h('div', {}, [h('h2', { text: HEADINGS[3] })]);
+    if (state.partner) box.appendChild(h('div', { class: 'card' }, linkBox(linkInfo(), 'The donation link your materials will use')));
     box.appendChild(h('div', { class: 'card' }, [h('h3', { text: 'Promotion Center' }),
       h('p', { class: 'small', text: 'Ready-to-use post, script, flyer and email drafts for your campaign. Your campaign name, partner, audience, main message and goal are filled in for you. Add your campaign dates. Copy what you need and change it to fit your class work.' }),
       h('a', { class: 'btn primary', href: promoHref(), text: 'Open the Promotion Center' })]));
@@ -416,12 +464,20 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
     var f = h('div', { class: 'card' });
     field(f, 'share', 'where', 'Where did you share it? (example: hallway posters, class announcements)', 'area');
     field(f, 'share', 'reach', 'About how many people saw it?', 'number');
-    field(f, 'share', 'donations', 'Donations you know of (self-reported, example: "about $40 and 3 bags of items")', 'text');
     box.appendChild(f);
     var p = partnerOf(state.partner);
-    box.appendChild(h('div', { class: 'card' }, [h('h3', { text: 'Donations go to the partner\'s own page' }),
-      h('p', { class: 'small', text: 'This site never takes money. Anyone who wants to give does it on the partner\'s website.' }),
-      p ? h('a', { class: 'btn', href: p.url, target: '_blank', rel: 'noopener', text: p.name + ' donation page (opens in a new tab)' }) : h('p', { text: 'Choose a partner in Step 1 to see its page.' })]));
+    if (!p) {
+      box.appendChild(h('div', { class: 'card' }, [h('p', { text: 'Choose a partner in Step 1 to see its donation link.' })]));
+      return box;
+    }
+    var info = linkInfo();
+    var dc = h('div', { class: 'card' }, linkBox(info, 'Share this donation link'));
+    dc.insertBefore(h('p', { class: 'small', text: 'This site never takes money. Anyone who wants to give does it on ' + p.name + '\'s own page. A tracking link lets the partner count the gifts that came from your class.' }), dc.children[1]);
+    dc.appendChild(h('p', {}, [h('a', { class: 'btn', href: info.url, target: '_blank', rel: 'noopener', text: p.name + ' donation page (opens in a new tab)' })]));
+    dc.appendChild(qrBlock(info));
+    box.appendChild(dc);
+    box.appendChild(raisedCard(state.raised, p.id, state.camp.plan.goal));
+    box.appendChild(h('p', { class: 'small', text: 'You cannot type donation totals. The partner reports them and your teacher adds them, so everyone sees the same numbers. We never show who gave.' }));
     return box;
   }
   function stepReflect() {
@@ -459,9 +515,9 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
         h('p', { text: titleOf() + ' supported ' + ((partnerOf(state.partner) || {}).name || 'our partner') + '.' }),
         pl.jobs ? h('p', { text: 'Jobs: ' + pl.jobs }) : null,
         h('p', { text: 'Shared: ' + (s.where || 'nothing entered') + '. About ' + (s.reach || '0') + ' people saw it.' }),
-        s.donations ? h('p', { text: 'Donations we know of: ' + s.donations }) : null,
+        state.raised ? h('p', { text: 'Raised through our link: ' + D.money(state.raised.amount) + '. ' + D.reportedBy(state.partner, state.raised) + '.' }) : null,
         h('p', { text: 'What we learned: ' + (r.learned || '—') }),
-        h('p', { class: 'small', text: 'These results were reported by the students. They have not been independently verified.' })
+        h('p', { class: 'small', text: 'Where we shared it and how many people saw it were reported by the students. They have not been independently verified.' })
       ]));
     }
     return box;
@@ -626,9 +682,10 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
     if (f) {
       var s = cr.s, pn = partnerOf(s.partner), c = getCls(s.classId);
       var rows = [['Campaign', f.title || 'Untitled'], ['Class', c ? c.name : (s.classId ? 'Loading…' : 'Not chosen yet')], ['Partner', pn ? pn.name : 'Not chosen yet'],
-        ['Goal', s.camp.plan.goal || 'Not set yet'], ['People reached', s.camp.share.reach ? 'About ' + s.camp.share.reach : 'Not reported yet'], ['Steps finished', cr.done + ' of 6']];
+        ['Goal', s.camp.plan.goal || 'Not set yet'], ['People reached', s.camp.share.reach ? 'About ' + s.camp.share.reach : 'Not reported yet'],
+        ['Steps finished', cr.done + ' of 6']];
       var dl = h('dl', {}); rows.forEach(function (r) { dl.appendChild(h('dt', { text: r[0] })); dl.appendChild(h('dd', { text: r[1] })); });
-      dash = h('div', { class: 'card dash' }, [dl,
+      dash = h('div', { class: 'card dash' }, [dl, raisedCard(s.raised, s.partner, s.camp.plan.goal),
         h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 6, 'aria-valuenow': cr.done, 'aria-label': 'Steps finished' }, [h('span', { style: 'width:' + Math.round(cr.done / 6 * 100) + '%' })]),
         h('div', { class: 'row' }, [h('button', { type: 'button', class: 'primary', text: 'View Details', onclick: function () { openCampaign(f); } })])]);
     } else {
@@ -826,10 +883,11 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
     docStop = store.watchFundraiser(hash, fid, function (d) {
       if (!d || view !== 'run') return;
       var n = fromData(d);
-      var changed = n.approval !== state.approval || JSON.stringify(n.feedback) !== JSON.stringify(state.feedback);
+      var changed = n.approval !== state.approval || JSON.stringify(n.feedback) !== JSON.stringify(state.feedback) ||
+        n.link !== state.link || JSON.stringify(n.raised) !== JSON.stringify(state.raised);
       if (n.classId) state.classId = n.classId;
       if (changed) {
-        state.approval = n.approval; state.approved = n.approved; state.feedback = n.feedback;
+        state.approval = n.approval; state.approved = n.approved; state.feedback = n.feedback; state.link = n.link; state.raised = n.raised;
         if (!state.approved) state.camp.ready = false;
         var a = document.activeElement;
         if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && app.contains(a))) render();

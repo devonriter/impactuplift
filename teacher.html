@@ -61,10 +61,13 @@
     <div id="app"></div>
   </main>
 
+<script src="/js/qrcode.js"></script>
+<script src="/js/donate.js"></script>
 <script type="module">
 import * as store from '/js/store.js';
 import { kitFor, connectPrompts } from '/js/subjects.js';
 (function () {
+  var D = window.Donate;
   var SUBJECTS = ['English', 'Math', 'Science', 'History', 'Art', 'Business', 'Other'];
   // Starter rubrics (4 to 6 rows). Teachers can edit every row.
   var RUBRICS = {
@@ -84,7 +87,7 @@ import { kitFor, connectPrompts } from '/js/subjects.js';
     learn: [['fact', 'A fact they learned']],
     plan: [['name', 'Campaign name'], ['audience', 'Audience'], ['message', 'Main message'], ['channels', 'Where they will share it'], ['goal', 'Goal'], ['jobs', 'Jobs (how many people)']],
     make: [['made', 'What they made']],
-    share: [['where', 'Where they shared it'], ['reach', 'About how many people saw it'], ['donations', 'Donations they know of (self-reported)']],
+    share: [['where', 'Where they shared it'], ['reach', 'About how many people saw it (self-reported)']],
     reflect: [['learned', 'What they learned'], ['worked', 'What worked'], ['change', 'What they would change']]
   };
   var SCORES = [['', '–'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
@@ -236,14 +239,29 @@ import { kitFor, connectPrompts } from '/js/subjects.js';
     if (isNew) subj.addEventListener('change', function () { rubric = RUBRICS[subj.value].slice(); drawRubric(); });
     drawRubric();
 
+    var dlinks = D.NAMES, linkInputs = {};
+    var oldLinks = c.settings && c.settings.donationLinks && typeof c.settings.donationLinks === 'object' ? c.settings.donationLinks : {};
+    var linkBox = h('div', {});
+    Object.keys(dlinks).forEach(function (pid) {
+      var inp = h('input', { id: 'dl-' + pid, type: 'url', inputmode: 'url', autocomplete: 'off', placeholder: 'https://…' });
+      inp.value = typeof oldLinks[pid] === 'string' ? oldLinks[pid] : '';
+      linkInputs[pid] = inp;
+      linkBox.appendChild(h('label', { for: 'dl-' + pid, text: dlinks[pid] + ': paste the special donation link the partner sent you' }));
+      linkBox.appendChild(inp);
+      linkBox.appendChild(h('p', { class: 'small', text: 'If this is empty: ' + D.NO_TRACK }));
+    });
     function collect() {
-      return { name: name.value.trim(), subject: subj.value, unit: unit.value.trim(), focus: focus.value.trim(),
+      var links = {};
+      Object.keys(linkInputs).forEach(function (pid) { links[pid] = linkInputs[pid].value.trim(); });
+      return { settings: { donationLinks: links }, name: name.value.trim(), subject: subj.value, unit: unit.value.trim(), focus: focus.value.trim(),
         mode: modeC.checked ? 'class' : 'groups', dueDate: due.value,
         rubric: rubric.map(function (r) { return r.trim().slice(0, 160); }).filter(Boolean).slice(0, 12) };
     }
     var form = h('form', { novalidate: true, onsubmit: function (ev) {
       ev.preventDefault();
       var d = collect();
+      var bad = Object.keys(d.settings.donationLinks).filter(function (pid) { var v = d.settings.donationLinks[pid]; return v && !D.validLink(v); })[0];
+      if (bad) { msg.textContent = 'The ' + dlinks[bad] + ' link does not look like a web link. Paste it exactly as the partner sent it (it starts with https://).'; linkInputs[bad].focus(); return; }
       if (!d.name) { msg.textContent = 'Please type a class name, like "3rd Hour English". Never use a student name.'; name.focus(); return; }
       var id = c.id || store.newId();
       store.saveClass(hash, id, d, { create: isNew });
@@ -263,6 +281,9 @@ import { kitFor, connectPrompts } from '/js/subjects.js';
       h('p', { class: 'small', text: 'A starter rubric for the subject (you can change every row). Groups are scored 1 to 4 on each row. You enter the real grade in your own gradebook.' }),
       rbox,
       h('div', { class: 'row' }, [add, starter]),
+      h('h2', { text: 'Donation links' }),
+      h('p', { class: 'small', text: 'Money never goes through this site. Gifts happen on the partner\u2019s own page. A partner can give you a special link so they can tell which gifts came from your class. We use it exactly as you paste it. To stop using a link, empty the box.' }),
+      linkBox,
       h('p', { class: 'small', text: 'Each student group picks its own partner (Better Way Detroit or Detroit Rescue Mission Ministries), so you do not choose one here.' }),
       h('div', { class: 'row' }, [
         h('button', { type: 'submit', class: 'primary', text: isNew ? 'Create class' : 'Save class' }),
@@ -301,8 +322,12 @@ import { kitFor, connectPrompts } from '/js/subjects.js';
         h('h3', { text: 'Link to share with students' }),
         h('p', { class: 'small', text: 'Students open this link and the class is remembered in their browser. They do not type your email.' }),
         h('p', { class: 'link', text: shareLink(c) }),
-        h('div', { class: 'row' }, [copy, h('button', { type: 'button', text: 'Edit class', onclick: function () { editing = Object.assign({}, c); view = 'edit'; render(); } })])
-      ]));
+        h('div', { class: 'row' }, [copy, h('button', { type: 'button', text: 'Edit class', onclick: function () { editing = Object.assign({}, c); view = 'edit'; render(); } })]),
+        h('h3', { style: 'margin-top:12px', text: 'Donation links for this class' })
+      ].concat(Object.keys(D.NAMES).map(function (pid) {
+        var info = D.resolve(pid, c, {});
+        return h('p', { class: 'small', text: D.NAMES[pid] + ': ' + (info.tracked ? 'Tracked link set.' : D.NO_TRACK) });
+      }))));
     }
     var groups = groupsIn(openClassId);
     if (!fundraisers) box.appendChild(h('p', { text: 'Loading…' }));
@@ -357,6 +382,31 @@ import { kitFor, connectPrompts } from '/js/subjects.js';
     card.appendChild(h('label', { for: 'note-' + f.id, text: 'Note to this group (they can read it)' }));
     card.appendChild(note);
     card.appendChild(h('p', { class: 'small', text: 'You enter grades in your own gradebook. This site does not grade.' }));
+    // Donation tracking: this group's own link (optional) and what the partner reported.
+    var pid = f.partner, info = D.resolve(pid, c, camp);
+    var raised = D.raisedOf(camp);
+    var linkIn = h('input', { id: 'gl-' + f.id, type: 'url', inputmode: 'url', autocomplete: 'off', placeholder: 'https://… (only if the partner sent a separate link for this group)' });
+    linkIn.value = typeof camp.link === 'string' ? camp.link : '';
+    var amtIn = h('input', { id: 'ga-' + f.id, type: 'number', inputmode: 'decimal', min: '0', step: '0.01' });
+    amtIn.value = raised ? String(raised.amount) : '';
+    var dateIn = h('input', { id: 'gd-' + f.id, type: 'date' });
+    dateIn.value = raised && raised.date ? raised.date : D.today();
+    var dmsg = h('p', { class: 'msg', 'aria-live': 'polite' });
+    card.appendChild(h('details', { open: !!(camp.link || raised) }, [h('summary', { text: 'Donation link and what was raised' }),
+      h('p', {}, [h('span', { class: 'pill ' + (info.tracked ? 'approved' : 'pending'), text: D.label(info) }),
+        ' ' + (info.source === 'group' ? 'This group\u2019s own link is used.' : info.source === 'class' ? 'The class link is used.' : D.NO_TRACK)]),
+      h('label', { for: 'gl-' + f.id, text: 'Link for this group (optional). It wins over the class link.' }), linkIn,
+      h('label', { for: 'ga-' + f.id, text: 'Raised through this link, as reported by the partner (dollars)' }), amtIn,
+      h('label', { for: 'gd-' + f.id, text: 'Date of the partner\u2019s report' }), dateIn,
+      h('p', { class: 'small', text: 'Students see this total and the date in their campaign. They cannot type their own. Enter only totals, never who gave. Empty the boxes to clear them.' }),
+      h('div', { class: 'row' }, [h('button', { type: 'button', class: 'primary', text: 'Save donation info', onclick: function () {
+        var lv = linkIn.value.trim(), av = amtIn.value.trim();
+        if (lv && !D.validLink(lv)) { dmsg.textContent = 'That does not look like a web link. Paste it exactly as the partner sent it (it starts with https://).'; linkIn.focus(); return; }
+        var n = av === '' ? null : parseFloat(av);
+        if (n !== null && (!isFinite(n) || n < 0)) { dmsg.textContent = 'Type the amount as a number, like 120 or 45.50.'; amtIn.focus(); return; }
+        store.saveFundraiser(hash, f.id, { campaign: { link: lv, raised: { amount: n, date: n === null ? '' : (dateIn.value || D.today()) } } });
+        dmsg.textContent = 'Saved.';
+      } })]), dmsg]));
     card.appendChild(h('div', { class: 'row' }, [
       h('button', { type: 'button', class: 'green', text: 'Approve', 'aria-label': 'Approve ' + (f.title || 'this campaign'), onclick: function () {
         store.saveFundraiser(hash, f.id, { approval: 'approved', feedback: feedbackFields() }); msg.textContent = 'Approved.';

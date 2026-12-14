@@ -31,6 +31,10 @@
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid #d1d5db; }
   th { width: 7.5rem; color: #115e59; }
+  .link { word-break: break-all; font-family: ui-monospace, monospace; background: #f3f4f6; border-radius: 6px; padding: 6px 8px; font-size: .85rem; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .9rem; font-weight: 700; border: 2px solid; }
+  .pill.yes { color: #115e59; border-color: #115e59; background: #ccfbf1; }
+  .pill.no { color: #92400e; border-color: #92400e; background: #fef3c7; }
 </style>
 </head>
 <body>
@@ -67,8 +71,10 @@
     <input id="f-fact" maxlength="160" placeholder="Example: $3 buys about one meal (our estimate).">
     <label for="f-school">School or group name (optional, no student names)</label>
     <input id="f-school" maxlength="60" placeholder="Example: Riter CREW">
-    <p><strong>Official donation page:</strong> <a id="donlink" target="_blank" rel="noopener"></a></p>
-    <p class="small">The donation link is set by the partner you choose, so it always goes to that organization's own page. Donations happen on their website, not in this app. The partner has not reviewed these materials yet.</p>
+    <p><strong>Donation link:</strong> <span class="pill" id="donlabel"></span></p>
+    <p class="link"><a id="donlink" target="_blank" rel="noopener"></a></p>
+    <p class="small" id="donnote"></p>
+    <p class="small">The donation link always goes to the partner's own page. Donations happen on their website, not in this app. A tracking link (from the partner, set by your teacher) lets the partner count gifts that came from your class. The partner has not reviewed these materials yet.</p>
   </section>
 
   <section class="panel" aria-labelledby="res-h">
@@ -80,6 +86,8 @@
 
   <p><a class="btn primary" href="/">Back to my campaign</a></p>
 
+<script src="/js/qrcode.js"></script>
+<script src="/js/donate.js"></script>
 <script>
 (function () {
   var PARTNERS = {
@@ -98,6 +106,14 @@
   var q = new URLSearchParams(location.search);
   KEYS.forEach(function (k) { var v = q.get(k); if (v) el[k].value = v.slice(0, MAXLEN[k] || 80); });
   if (!PARTNERS[el.partner.value]) el.partner.value = 'bwd';
+  // The campaign steps pass the donation link to use (the group's tracking link, the class link or the official page).
+  // It is used exactly as it was sent. If someone switches partner here, that partner's official page is used instead.
+  var passed = Donate.validLink(q.get('dl')), passedTracked = q.get('tr') === '1', passedPartner = el.partner.value;
+  function linkNow() {
+    var p = PARTNERS[el.partner.value] || PARTNERS.bwd;
+    if (passed && el.partner.value === passedPartner) return { url: passed, tracked: passedTracked };
+    return { url: p.url, tracked: false };
+  }
 
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function niceDate(v) {
@@ -114,7 +130,7 @@
       start: s0 || '[START DATE]', end: e0 || '[END DATE]', window: (s0 || '[START DATE]') + ' to ' + (e0 || '[END DATE]'),
       windowSet: !!(s0 && e0),
       goal: el.goal.value.trim(), school: el.school.value.trim(),
-      partner: p.name, link: p.url, ptag: p.tag
+      partner: p.name, link: linkNow().url, ptag: p.tag
     };
   }
   function fill(t, d) {
@@ -239,14 +255,22 @@
     ctx.fillStyle = s.ink; ctx.font = '600 48px system-ui, sans-serif';
     if (d.goal) y = wrap(ctx, 'Our goal: ' + d.goal, 540, y + 60, 900, 62, 2);
     if (el.message.value.trim() && y < 900) { ctx.font = 'italic 500 42px system-ui, sans-serif'; wrap(ctx, '“' + el.message.value.trim() + '”', 540, y + 56, 900, 54, 2); ctx.font = '600 48px system-ui, sans-serif'; }
-    ctx.font = '500 46px system-ui, sans-serif';
-    wrap(ctx, 'Give on the official page to support ' + d.partner, 540, 1030, 900, 60, 2);
-    ctx.font = '600 38px system-ui, sans-serif'; ctx.fillStyle = s.accent;
-    wrap(ctx, 'Official donation page:', 540, 1150, 900, 50, 1);
-    ctx.fillStyle = s.ink; ctx.font = '500 36px system-ui, sans-serif';
-    wrap(ctx, d.link, 540, 1202, 980, 48, 2);
-    ctx.font = '400 28px system-ui, sans-serif';
-    ctx.fillText((d.school ? d.school + ' · ' : '') + 'Donations are made on the partner’s own website.', 540, 1290);
+    // Bottom: a QR code for the donation link on the left, words on the right.
+    var info = linkNow(), hasQR = false;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(54, 1018, 252, 252);
+    hasQR = Donate.drawQR(ctx, info.url, 60, 1024, 240);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = s.accent; ctx.font = '800 54px system-ui, sans-serif';
+    ctx.fillText(hasQR ? 'Scan to give' : 'Give online', 340, 1075);
+    ctx.fillStyle = s.ink; ctx.font = '500 38px system-ui, sans-serif';
+    wrap(ctx, 'on the official page to support ' + d.partner, 340, 1135, 700, 48, 2);
+    ctx.fillStyle = s.accent; ctx.font = '600 30px system-ui, sans-serif';
+    ctx.fillText(info.tracked ? 'Tracked link' : 'Official page', 340, 1232);
+    ctx.fillStyle = s.ink; ctx.font = '400 28px system-ui, sans-serif';
+    var shown = info.url.replace(/^https?:\/\//, '');
+    ctx.fillText(shown.length <= 44 ? shown : shown.split(/[\/?#]/)[0] + ' (scan the code)', 340, 1268, 700);
+    ctx.textAlign = 'center'; ctx.font = '400 26px system-ui, sans-serif';
+    ctx.fillText((d.school ? d.school + ' · ' : '') + 'Donations are made on the partner’s own website.', 540, 1310);
   }
 
   function renderFlyers(box) {
@@ -257,7 +281,7 @@
       b.addEventListener('click', function () { flyerStyle = k; render(); });
       row.appendChild(b);
     });
-    var canvas = mk('canvas', { role: 'img', 'aria-label': 'Preview of your flyer with the campaign name, campaign window, partner and official donation link.' });
+    var canvas = mk('canvas', { role: 'img', 'aria-label': 'Preview of your flyer with the campaign name, campaign window, partner, a QR code and the donation link.' });
     drawFlyer(canvas);
     var dl = mk('button', { type: 'button', 'class': 'primary', text: 'Download flyer (PNG picture)' });
     dl.addEventListener('click', function () {
@@ -321,9 +345,12 @@
   }
 
   function refreshLink() {
-    var p = PARTNERS[el.partner.value] || PARTNERS.bwd;
-    var a = document.getElementById('donlink');
-    a.href = p.url; a.textContent = p.url;
+    var info = linkNow();
+    var a = document.getElementById('donlink'), lab = document.getElementById('donlabel');
+    a.href = info.url; a.textContent = info.url;
+    lab.textContent = info.tracked ? 'Tracked link' : 'Not tracked yet';
+    lab.className = 'pill ' + (info.tracked ? 'yes' : 'no');
+    document.getElementById('donnote').textContent = info.tracked ? 'Every post, email and flyer below uses this link. Do not change it.' : Donate.NO_TRACK;
   }
   KEYS.forEach(function (k) {
     el[k].addEventListener('input', function () {
