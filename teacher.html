@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For Teachers | Impact Uplift</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; line-height: 1.5; color: #1f2933; background: #eef7f6; font-size: 1.05rem; }
+  h1 { font-size: 1.8rem; margin: 0.25rem 0; color: #115e59; border-bottom: 4px solid #facc15; padding-bottom: 6px; }
+  h2 { font-size: 1.35rem; margin: 1rem 0 .5rem; color: #115e59; }
+  h3 { margin: 0 0 4px; font-size: 1.1rem; }
+  a { color: #0f766e; }
+  :root { --dark: #134e4a; --yellow: #facc15; --teal: #0f766e; }
+  .wrap { max-width: 960px; margin-inline: auto; padding: 16px; }
+  .topnav { background: var(--dark); color: #fff; border-bottom: 4px solid var(--yellow); }
+  .topnav .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-block: 8px; }
+  .brand { font-weight: 800; font-size: 1.3rem; color: #fff; text-decoration: none; margin-right: auto; padding: 8px 0; }
+  .topnav a.nl { min-height: 44px; display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 8px; color: #fff; text-decoration: none; }
+  .topnav a.nl:hover { background: var(--yellow); color: var(--dark); }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  .notice { background: #e6f6f4; border: 2px solid #0f766e; padding: 10px 12px; border-radius: 8px; margin: 12px 0; font-size: .95rem; }
+  .warn { border-color: #92400e; background: #fef3c7; }
+  button, a.btn { min-height: 48px; padding: 8px 18px; font-size: 1rem; border-radius: 8px; border: 2px solid #0f766e; background: #fff; color: #0f766e; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; text-decoration: none; }
+  button.primary { background: #facc15; border-color: #a16207; color: #134e4a; font-weight: 700; }
+  button.green { background: #115e59; border-color: #134e4a; color: #fff; font-weight: 700; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .card { background: #fff; border: 2px solid #d1d5db; border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+  .card p { margin: 4px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  label { display: block; font-weight: 600; margin-top: 12px; }
+  input, select, textarea { width: 100%; min-height: 48px; padding: 8px; font-size: 1rem; font-family: inherit; border: 2px solid #6b7280; border-radius: 8px; background: #fff; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; background: #fff; border: 2px solid #d1d5db; border-radius: 10px; padding: 10px; }
+  .opt input { width: 28px; min-height: 28px; flex: none; }
+  .small { font-size: .9rem; color: #4b5563; }
+  .msg { font-weight: 600; color: #115e59; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .9rem; font-weight: 700; border: 2px solid; }
+  .pending { color: #92400e; border-color: #92400e; background: #fef3c7; }
+  .approved { color: #115e59; border-color: #115e59; background: #ccfbf1; }
+  .declined { color: #991b1b; border-color: #991b1b; background: #fee2e2; }
+  .none { color: #4b5563; border-color: #9ca3af; background: #f3f4f6; }
+  .link { word-break: break-all; font-family: ui-monospace, monospace; background: #f3f4f6; border-radius: 6px; padding: 6px 8px; font-size: .85rem; }
+  dl.plan { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0; }
+  dl.plan dt { font-weight: 700; color: #115e59; } dl.plan dd { margin: 0; white-space: pre-wrap; }
+  .rrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+  .rrow select { width: 90px; }
+  details > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+</style>
+</head>
+<body>
+  <header class="topnav"><nav class="wrap" aria-label="Main">
+    <a class="brand" href="/">🌟 ImpactUplift <span style="font-weight:400">For Teachers</span></a>
+    <a class="nl" href="/">Home</a>
+    <a class="nl" href="/partners.html">Our Partners</a>
+    <a class="nl" href="/learning.html">Learning Center</a>
+    <a class="nl" href="/promo.html">Resources</a>
+    <a class="nl" href="/teacher.html" aria-current="page">For Teachers</a>
+  </nav></header>
+  <main class="wrap">
+    <h1>For Teachers</h1>
+    <div id="app"></div>
+  </main>
+
+<script type="module">
+import * as store from '/js/store.js';
+(function () {
+  var SUBJECTS = ['English', 'Math', 'Science', 'History', 'Art', 'Business', 'Other'];
+  // Starter rubrics (4 to 6 rows). Teachers can edit every row.
+  var RUBRICS = {
+    English: ['Persuasive claim is clear and supported with reasons', 'Uses evidence and examples from our unit', 'Organization and word choice fit the audience', 'Spelling, grammar and punctuation', 'Call to action asks readers to support the partner'],
+    Math: ['Uses numbers from our unit correctly (percent, ratio, graphs or data)', 'Shows the math work so others can follow it', 'Goal tracker or chart is accurate and easy to read', 'Explains what the numbers mean for the partner', 'Call to action uses the math to persuade'],
+    Science: ['Science ideas from our unit are explained correctly', 'Uses data or evidence to support the message', 'Connects the science to the partner\'s community', 'Clear, accurate vocabulary', 'Call to action asks people to support the partner'],
+    History: ['Uses events or ideas from our unit accurately', 'Connects the past to Detroit today', 'Uses evidence or sources to persuade', 'Clear argument and organization', 'Call to action asks people to support the partner'],
+    Art: ['Uses the art skill or technique from our unit', 'Design, color and layout make the message clear', 'Creativity and effort', 'Text and images work together to persuade', 'Call to action is easy to see'],
+    Business: ['Knows the audience and who might donate', 'Message and slogan are clear and persuasive', 'Goal, tracker and plan use realistic invented numbers', 'Uses the business skill from our unit (marketing, budgeting, pitching)', 'Call to action is clear'],
+    Other: ['Uses what we are learning in this class', 'Message is clear and persuasive', 'Uses evidence or examples', 'Effort and quality of the materials', 'Call to action asks people to support the partner']
+  };
+  var PARTNER_NAMES = { bwd: 'Better Way Detroit', drmm: 'Detroit Rescue Mission Ministries' };
+  var PLAN_LABELS = [['name', 'Name'], ['goal', 'Goal'], ['date', 'Date'], ['location', 'Where'], ['roles', 'Jobs (how many people)'], ['materials', 'Materials'], ['promo', 'Promotion']];
+  var STEP_NAMES = ['Choose a partner', 'Choose a fundraiser', 'Plan it', 'Run it', 'Points & report'];
+  var SCORES = [['', '–'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
+
+  var app = document.getElementById('app');
+  var email = store.getTeacherEmail();
+  var hash = '';
+  var view = email ? 'classes' : 'email';   // email | classes | edit | class
+  var classes = null, fundraisers = null, loadErr = null;
+  var stopC = null, stopF = null;
+  var editing = null;       // class being edited ({id, ...fields}); id is '' when new
+  var openClassId = '';     // class whose groups are shown ('' = none, '__none' = not in a class)
+  var copied = '';
+
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') el.textContent = attrs[k];
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] === true) el.setAttribute(k, '');
+      else if (attrs[k] !== false && attrs[k] != null) el.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c != null) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  }
+  function ms(f) { var t = f.updatedAt; return t && t.toMillis ? t.toMillis() : Date.now(); }
+  function activeClasses() { return (classes || []).filter(function (c) { return c.archived !== true; }).sort(function (a, b) { return (a.name || '').localeCompare(b.name || ''); }); }
+  function className(id) { var c = (classes || []).filter(function (x) { return x.id === id; })[0]; return c ? c.name || 'Unnamed class' : ''; }
+  function shareLink(c) { return location.origin + '/?t=' + hash + '&c=' + c.id; }
+  function groupsIn(id) {
+    var known = {}; activeClasses().forEach(function (c) { known[c.id] = true; });
+    return (fundraisers || []).filter(function (f) {
+      if (f.archived === true) return false;
+      return id === '__none' ? !(f.classId && known[f.classId]) : f.classId === id;
+    }).sort(function (a, b) { return ms(b) - ms(a); });
+  }
+
+  // ---- Loading ----
+  async function start() {
+    hash = await store.hashEmail(email);
+    if (stopC) stopC(); if (stopF) stopF();
+    classes = null; fundraisers = null; loadErr = null;
+    stopC = store.watchClasses(hash, function (list, err) { if (err) loadErr = err; else classes = list; refresh(); });
+    stopF = store.watchFundraisers(hash, function (list, err) { if (err) loadErr = err; else fundraisers = list; refresh(); });
+    render();
+  }
+  // Re-draw when data changes, but never while the teacher is typing in a form.
+  function refresh() {
+    var a = document.activeElement;
+    var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && app.contains(a);
+    if (view === 'classes' || (view === 'class' && !typing)) render();
+  }
+
+  // ---- Screens ----
+  function renderEmail() {
+    var inp = h('input', { id: 'teacher-email', type: 'email', autocomplete: 'off', placeholder: 'teacher@example.org' });
+    var msg = h('p', { class: 'msg', 'aria-live': 'polite' });
+    var form = h('form', { novalidate: true, onsubmit: function (ev) {
+      ev.preventDefault();
+      var v = store.normalizeEmail(inp.value);
+      if (!store.validEmail(v)) { msg.textContent = 'Please type a full email address, like name@school.org.'; return; }
+      email = v; store.setTeacherEmail(v); view = 'classes'; start();
+    } }, [
+      h('label', { for: 'teacher-email', text: 'Your email address' }),
+      inp,
+      h('p', { class: 'small', text: 'There is no sign-in. We turn your email into a secret-looking code and use only the code in the database. The email itself is never saved there. This browser remembers it so you do not retype it.' }),
+      h('div', { class: 'row' }, [h('button', { type: 'submit', class: 'primary', text: 'Continue' })]),
+      msg
+    ]);
+    return h('div', {}, [
+      h('p', { text: 'Set up a class, share one link with students, then review every group\'s campaign on one screen and approve it or send it back.' }),
+      h('div', { class: 'notice warn', role: 'note' }, [h('strong', { text: 'Heads up: ' }), 'anyone who knows this teacher email can see and edit these classes and fundraisers, so do not put anything private in them.']),
+      form
+    ]);
+  }
+
+  function header() {
+    return h('div', { class: 'card' }, [
+      h('p', { class: 'small', text: 'Teacher email: ' + email + '. Anyone who knows it can see and edit these classes and fundraisers.' }),
+      h('p', { class: 'small', text: 'You enter grades in your own gradebook. This site does not grade. The scores and notes here are only your feedback to the groups.' }),
+      h('button', { type: 'button', text: 'Use a different email', onclick: function () {
+        if (stopC) stopC(); if (stopF) stopF(); store.clearTeacherEmail(); email = ''; hash = ''; view = 'email'; render();
+      } })
+    ]);
+  }
+
+  function renderClasses() {
+    var box = h('div', {}, [header()]);
+    if (loadErr) box.appendChild(h('div', { class: 'card warn' }, [h('p', { text: 'We cannot reach the database right now. Please check the connection and try again.' }), h('button', { type: 'button', text: 'Try again', onclick: start })]));
+    else if (!classes || !fundraisers) box.appendChild(h('p', { text: 'Loading…', 'aria-live': 'polite' }));
+    box.appendChild(h('h2', { text: 'Your classes' }));
+    box.appendChild(h('button', { type: 'button', class: 'primary', text: 'Create a class', onclick: function () { editing = newClass(); view = 'edit'; render(); } }));
+    if (classes) {
+      var list = activeClasses();
+      if (!list.length) box.appendChild(h('p', { text: 'No classes yet. Create your first one.' }));
+      list.forEach(function (c) {
+        var n = groupsIn(c.id).length, pend = groupsIn(c.id).filter(function (f) { return f.approval === 'pending'; }).length;
+        box.appendChild(h('div', { class: 'card' }, [
+          h('h3', { text: c.name || 'Unnamed class' }),
+          h('p', { class: 'small', text: [c.subject, c.unit, c.mode === 'class' ? 'Whole class, one campaign' : 'Each group runs its own campaign', c.dueDate ? 'Due ' + c.dueDate : ''].filter(Boolean).join(' · ') }),
+          h('p', { text: n + ' campaign' + (n === 1 ? '' : 's') + (pend ? ', ' + pend + ' waiting for approval' : '') }),
+          h('div', { class: 'row' }, [
+            h('button', { type: 'button', class: 'primary', text: 'Review groups', 'aria-label': 'Review groups in ' + (c.name || 'this class'), onclick: function () { openClassId = c.id; view = 'class'; render(); } }),
+            h('button', { type: 'button', text: 'Edit class', 'aria-label': 'Edit ' + (c.name || 'this class'), onclick: function () { editing = Object.assign({}, c); view = 'edit'; render(); } })
+          ])
+        ]));
+      });
+      var loose = groupsIn('__none').length;
+      box.appendChild(h('div', { class: 'card' }, [
+        h('h3', { text: 'Not in a class yet' }),
+        h('p', { text: loose + ' fundraiser' + (loose === 1 ? '' : 's') + ' with no class.' }),
+        loose ? h('button', { type: 'button', text: 'Review and move them', onclick: function () { openClassId = '__none'; view = 'class'; render(); } }) : null
+      ]));
+    }
+    return box;
+  }
+
+  function newClass() {
+    return { id: '', name: '', subject: 'English', unit: '', focus: '', mode: 'groups', dueDate: '', rubric: RUBRICS.English.slice() };
+  }
+
+  function renderEdit() {
+    var c = editing, isNew = !c.id;
+    var msg = h('p', { class: 'msg', 'aria-live': 'polite' });
+    var name = h('input', { id: 'c-name', maxlength: 80, placeholder: '3rd Hour English' }); name.value = c.name || '';
+    var subj = h('select', { id: 'c-subject' }, SUBJECTS.map(function (s) { return h('option', { value: s, text: s }); })); subj.value = SUBJECTS.indexOf(c.subject) >= 0 ? c.subject : 'Other';
+    var unit = h('input', { id: 'c-unit', maxlength: 120, placeholder: 'Example: Persuasive writing, or Ratios and percents' }); unit.value = c.unit || '';
+    var focus = h('textarea', { id: 'c-focus', rows: 3, maxlength: 1000 }); focus.value = c.focus || '';
+    var due = h('input', { id: 'c-due', type: 'date' }); due.value = c.dueDate || '';
+    var modeG = h('input', { type: 'radio', name: 'mode', id: 'm-groups', value: 'groups' }), modeC = h('input', { type: 'radio', name: 'mode', id: 'm-class', value: 'class' });
+    (c.mode === 'class' ? modeC : modeG).checked = true;
+
+    var rubric = (c.rubric || []).slice();
+    var rbox = h('div', {});
+    function drawRubric() {
+      rbox.innerHTML = '';
+      rubric.forEach(function (r, i) {
+        var inp = h('input', { id: 'r-' + i, maxlength: 160, 'aria-label': 'Rubric row ' + (i + 1) }); inp.value = r;
+        inp.addEventListener('input', function () { rubric[i] = inp.value; });
+        rbox.appendChild(h('div', { class: 'rrow', style: 'margin-top:8px' }, [inp, h('button', { type: 'button', text: 'Remove', 'aria-label': 'Remove rubric row ' + (i + 1), onclick: function () { rubric.splice(i, 1); drawRubric(); } })]));
+      });
+      add.disabled = rubric.length >= 12;
+    }
+    var add = h('button', { type: 'button', text: 'Add a row (up to 12)', onclick: function () { rubric.push(''); drawRubric(); var l = rbox.querySelector('.rrow:last-child input'); if (l) l.focus(); } });
+    var starter = h('button', { type: 'button', text: 'Use the starter rubric for this subject', onclick: function () {
+      if (rubric.some(function (r) { return r.trim(); }) && !confirm('Replace the rubric rows with the starter rubric for ' + subj.value + '?')) return;
+      rubric = RUBRICS[subj.value].slice(); drawRubric();
+    } });
+    if (isNew) subj.addEventListener('change', function () { rubric = RUBRICS[subj.value].slice(); drawRubric(); });
+    drawRubric();
+
+    function collect() {
+      return { name: name.value.trim(), subject: subj.value, unit: unit.value.trim(), focus: focus.value.trim(),
+        mode: modeC.checked ? 'class' : 'groups', dueDate: due.value,
+        rubric: rubric.map(function (r) { return r.trim().slice(0, 160); }).filter(Boolean).slice(0, 12) };
+    }
+    var form = h('form', { novalidate: true, onsubmit: function (ev) {
+      ev.preventDefault();
+      var d = collect();
+      if (!d.name) { msg.textContent = 'Please type a class name, like "3rd Hour English". Never use a student name.'; name.focus(); return; }
+      var id = c.id || store.newId();
+      store.saveClass(hash, id, d, { create: isNew });
+      openClassId = id; view = 'class'; render();
+    } }, [
+      h('label', { for: 'c-name', text: 'Class name (never a student name)' }), name,
+      h('label', { for: 'c-subject', text: 'Subject' }), subj,
+      h('label', { for: 'c-unit', text: 'Unit or skill the class is studying' }), unit,
+      h('label', { for: 'c-focus', text: 'What should the campaign show from this unit?' }), focus,
+      h('fieldset', { style: 'border:0;padding:0;margin:12px 0 0' }, [
+        h('legend', { style: 'font-weight:600', text: 'Who runs the campaign?' }),
+        h('label', { class: 'opt', for: 'm-groups' }, [modeG, h('span', { text: 'Each student group runs its own campaign' })]),
+        h('label', { class: 'opt', for: 'm-class', style: 'margin-top:8px' }, [modeC, h('span', { text: 'The whole class runs one campaign' })])
+      ]),
+      h('label', { for: 'c-due', text: 'Due date' }), due,
+      h('h2', { text: 'Rubric' }),
+      h('p', { class: 'small', text: 'A starter rubric for the subject (you can change every row). Groups are scored 1 to 4 on each row. You enter the real grade in your own gradebook.' }),
+      rbox,
+      h('div', { class: 'row' }, [add, starter]),
+      h('p', { class: 'small', text: 'Each student group picks its own partner (Better Way Detroit or Detroit Rescue Mission Ministries), so you do not choose one here.' }),
+      h('div', { class: 'row' }, [
+        h('button', { type: 'submit', class: 'primary', text: isNew ? 'Create class' : 'Save class' }),
+        h('button', { type: 'button', text: 'Cancel', onclick: function () { view = 'classes'; render(); } }),
+        !isNew ? h('button', { type: 'button', text: 'Archive this class', onclick: function () {
+          if (!confirm('Hide "' + (c.name || 'this class') + '"? Nothing is deleted. Its groups move to "Not in a class yet".')) return;
+          store.saveClass(hash, c.id, { archived: true }); view = 'classes'; render();
+        } }) : null
+      ]),
+      msg
+    ]);
+    return h('div', {}, [h('h2', { text: isNew ? 'Create a class' : 'Edit class' }), form]);
+  }
+
+  function copyLink(c, btn) {
+    var text = shareLink(c);
+    function done() { btn.textContent = 'Copied!'; setTimeout(function () { btn.textContent = 'Copy link'; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy this link:', text); });
+    else window.prompt('Copy this link:', text);
+  }
+
+  function renderClass() {
+    var isNone = openClassId === '__none';
+    var c = isNone ? null : (classes || []).filter(function (x) { return x.id === openClassId; })[0];
+    var box = h('div', {}, [h('button', { type: 'button', text: '← All classes', onclick: function () { view = 'classes'; render(); } })]);
+    if (!isNone && !c) { box.appendChild(h('p', { text: classes ? 'We could not find that class.' : 'Loading…' })); return box; }
+    if (isNone) {
+      box.appendChild(h('h2', { text: 'Not in a class yet' }));
+      box.appendChild(h('p', { class: 'small', text: 'These fundraisers were started without a class link. Move each one into a class.' }));
+    } else {
+      box.appendChild(h('h2', { text: c.name || 'Unnamed class' }));
+      var copy = h('button', { type: 'button', class: 'primary', text: 'Copy link', onclick: function () { copyLink(c, copy); } });
+      box.appendChild(h('div', { class: 'card' }, [
+        h('p', { text: [c.subject, c.unit, c.mode === 'class' ? 'Whole class runs one campaign' : 'Each group runs its own campaign', c.dueDate ? 'Due ' + c.dueDate : ''].filter(Boolean).join(' · ') }),
+        c.focus ? h('p', { text: 'Campaign should show: ' + c.focus }) : null,
+        h('h3', { text: 'Link to share with students' }),
+        h('p', { class: 'small', text: 'Students open this link and the class is remembered in their browser. They do not type your email.' }),
+        h('p', { class: 'link', text: shareLink(c) }),
+        h('div', { class: 'row' }, [copy, h('button', { type: 'button', text: 'Edit class', onclick: function () { editing = Object.assign({}, c); view = 'edit'; render(); } })])
+      ]));
+    }
+    var groups = groupsIn(openClassId);
+    if (!fundraisers) box.appendChild(h('p', { text: 'Loading…' }));
+    else if (!groups.length) box.appendChild(h('p', { text: isNone ? 'Every fundraiser is in a class.' : 'No campaigns yet. When students open the link and start one, it shows up here by itself.' }));
+    groups.forEach(function (f) { box.appendChild(groupCard(f, c)); });
+    return box;
+  }
+
+  function groupCard(f, c) {
+    var ap = ['none', 'pending', 'approved', 'declined'].indexOf(f.approval) >= 0 ? f.approval : 'none';
+    var APTEXT = { none: 'Not requested yet', pending: 'Waiting for you', approved: 'Approved', declined: 'Sent back' };
+    var fb = f.feedback && typeof f.feedback === 'object' ? f.feedback : {};
+    var scores = fb.scores && typeof fb.scores === 'object' ? fb.scores : {};
+    var pl = f.plan || {}, camp = f.campaign || {};
+    var card = h('div', { class: 'card' });
+    card.appendChild(h('h3', { text: f.title || 'Untitled campaign' }));
+    card.appendChild(h('p', {}, [h('span', { class: 'pill ' + ap, text: APTEXT[ap] })]));
+    card.appendChild(h('p', { class: 'small', text: 'Partner: ' + (PARTNER_NAMES[f.partner] || 'not chosen yet') + ' · Step ' + ((f.step || 0) + 1) + ' of 5: ' + (STEP_NAMES[f.step || 0] || '') }));
+    var dl = h('dl', { class: 'plan' });
+    PLAN_LABELS.forEach(function (p) { if (typeof pl[p[0]] === 'string' && pl[p[0]].trim()) { dl.appendChild(h('dt', { text: p[1] })); dl.appendChild(h('dd', { text: pl[p[0]] })); } });
+    Object.keys(camp).sort().forEach(function (k) { var v = camp[k]; if (typeof v === 'string' && v.trim()) { dl.appendChild(h('dt', { text: k })); dl.appendChild(h('dd', { text: v })); } });
+    card.appendChild(dl.children.length ? h('details', { open: true }, [h('summary', { text: 'Plan and materials' }), dl]) : h('p', { class: 'small', text: 'No plan written yet.' }));
+
+    var note = h('textarea', { id: 'note-' + f.id, rows: 3, maxlength: 500 }); note.value = typeof fb.note === 'string' ? fb.note : '';
+    var msg = h('p', { class: 'msg', 'aria-live': 'polite' });
+    var rubric = c && Array.isArray(c.rubric) ? c.rubric : [];
+    var sels = [];
+    var scoreBox = h('div', {});
+    rubric.forEach(function (r, i) {
+      var sel = h('select', { id: 'sc-' + f.id + '-' + i, 'aria-label': 'Score for ' + r }, SCORES.map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
+      sel.value = String(scores[i] == null ? '' : scores[i]);
+      sels.push(sel);
+      scoreBox.appendChild(h('div', { class: 'rrow', style: 'margin-top:8px' }, [h('span', { text: r }), sel]));
+    });
+    function feedbackFields() {
+      var s = {};
+      sels.forEach(function (sel, i) { if (sel.value) s[i] = parseInt(sel.value, 10); });
+      return { scores: s, note: note.value.trim().slice(0, 500) };
+    }
+    if (rubric.length) { card.appendChild(h('h3', { text: 'Rubric scores (1 to 4)' })); card.appendChild(scoreBox); }
+    card.appendChild(h('label', { for: 'note-' + f.id, text: 'Note to this group (they can read it)' }));
+    card.appendChild(note);
+    card.appendChild(h('p', { class: 'small', text: 'You enter grades in your own gradebook. This site does not grade.' }));
+    card.appendChild(h('div', { class: 'row' }, [
+      h('button', { type: 'button', class: 'green', text: 'Approve', 'aria-label': 'Approve ' + (f.title || 'this campaign'), onclick: function () {
+        store.saveFundraiser(hash, f.id, { approval: 'approved', feedback: feedbackFields() }); msg.textContent = 'Approved.';
+      } }),
+      h('button', { type: 'button', text: 'Send back with a note', 'aria-label': 'Send back ' + (f.title || 'this campaign') + ' with a note', onclick: function () {
+        if (!note.value.trim()) { msg.textContent = 'Please write a note first, so the group knows what to change.'; note.focus(); return; }
+        store.saveFundraiser(hash, f.id, { approval: 'declined', feedback: feedbackFields() }); msg.textContent = 'Sent back with your note.';
+      } }),
+      h('button', { type: 'button', text: 'Save scores and notes', onclick: function () {
+        store.saveFundraiser(hash, f.id, { feedback: feedbackFields() }); msg.textContent = 'Saved.';
+      } })
+    ]));
+    card.appendChild(msg);
+
+    var move = h('select', { id: 'mv-' + f.id, 'aria-label': 'Move to a class' }, [h('option', { value: '', text: 'Move to a class…' })].concat(
+      activeClasses().filter(function (x) { return x.id !== f.classId; }).map(function (x) { return h('option', { value: x.id, text: x.name || 'Unnamed class' }); })));
+    move.addEventListener('change', function () {
+      if (!move.value) return;
+      move.blur();
+      store.saveFundraiser(hash, f.id, { classId: move.value });
+    });
+    card.appendChild(h('div', { class: 'row' }, [h('div', { style: 'flex:1;min-width:200px' }, [move]),
+      h('button', { type: 'button', text: 'Archive', 'aria-label': 'Archive ' + (f.title || 'this campaign'), onclick: function () {
+        if (!confirm('Hide "' + (f.title || 'this campaign') + '"? Nothing is deleted.')) return;
+        store.saveFundraiser(hash, f.id, { archived: true });
+      } })]));
+    return card;
+  }
+
+  var saveEl = h('p', { class: 'notice warn', role: 'status', 'aria-live': 'polite', hidden: true });
+  document.querySelector('main').insertBefore(saveEl, app);
+  store.onStatus(function (s) {
+    saveEl.hidden = !(s === 'offline' || s === 'error');
+    saveEl.textContent = s === 'error' ? 'Something stopped your changes from saving. Please tell Mr. Riter.' : 'You are offline. Your changes are kept here and will save when the connection is back.';
+  });
+
+  function render() {
+    app.innerHTML = '';
+    app.appendChild({ email: renderEmail, classes: renderClasses, edit: renderEdit, class: renderClass }[view]());
+  }
+  if (email) start(); else render();
+})();
+</script>
+  <script src="/build-stamp.js"></script>
+</body>
+</html>

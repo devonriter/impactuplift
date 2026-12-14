@@ -9,16 +9,49 @@
 var SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 var EMAIL_KEY = 'fundraiserHub.teacherEmail.v1';
 var CONFIG_KEY = 'fundraiserHub.firebaseConfig.v1';
+var HASH_KEY = 'fundraiserHub.teacherHash.v1';   // set when a student opens a class link (no email typed)
+var CLASS_KEY = 'fundraiserHub.classId.v1';
 
 // ---- Teacher email (kept in this browser only) ----
 export function getTeacherEmail() {
   try { return localStorage.getItem(EMAIL_KEY) || ''; } catch (e) { return ''; }
 }
 export function setTeacherEmail(email) {
-  try { localStorage.setItem(EMAIL_KEY, email); } catch (e) {}
+  try { localStorage.setItem(EMAIL_KEY, email); localStorage.removeItem(HASH_KEY); } catch (e) {}
 }
 export function clearTeacherEmail() {
-  try { localStorage.removeItem(EMAIL_KEY); } catch (e) {}
+  try { localStorage.removeItem(EMAIL_KEY); localStorage.removeItem(HASH_KEY); localStorage.removeItem(CLASS_KEY); } catch (e) {}
+}
+export function getClassId() {
+  try { return localStorage.getItem(CLASS_KEY) || ''; } catch (e) { return ''; }
+}
+export function setClassId(id) {
+  try { if (id) localStorage.setItem(CLASS_KEY, id); else localStorage.removeItem(CLASS_KEY); } catch (e) {}
+}
+// True when this browser knows a teacher, from a typed email or from a class link.
+export function hasTeacher() {
+  var h = ''; try { h = localStorage.getItem(HASH_KEY) || ''; } catch (e) {}
+  return !!(getTeacherEmail() || h);
+}
+// The teacher's 64-character code: from the email if there is one, otherwise from a class link.
+export async function getTeacherHash() {
+  var em = getTeacherEmail();
+  if (em) return hashEmail(em);
+  try { return localStorage.getItem(HASH_KEY) || ''; } catch (e) { return ''; }
+}
+// Class links look like /?t=<64 hex>&c=<classId>. Opening one remembers the teacher and class in this browser.
+// Returns true if the page address held a valid link.
+export async function applyTeacherLink(search) {
+  var q = new URLSearchParams(search || '');
+  var t = (q.get('t') || '').toLowerCase(), c = q.get('c') || '';
+  if (!/^[0-9a-f]{64}$/.test(t)) return false;
+  try {
+    var em = getTeacherEmail();
+    if (!em || (await hashEmail(em)) !== t) { localStorage.removeItem(EMAIL_KEY); localStorage.setItem(HASH_KEY, t); }
+    else localStorage.removeItem(HASH_KEY);
+  } catch (e) { return false; }
+  setClassId(/^[A-Za-z0-9_-]{6,40}$/.test(c) ? c : '');
+  return true;
 }
 export function normalizeEmail(email) { return String(email || '').trim().toLowerCase(); }
 export function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
@@ -79,6 +112,32 @@ export function watchFundraisers(hash, cb) {
   }).catch(function (err) { if (!stopped) cb(null, err); });
   return function () { stopped = true; if (off) off(); };
 }
+// Same idea for one fundraiser (the student page uses it to hear the teacher's decision).
+export function watchFundraiser(hash, id, cb) {
+  var stopped = false, off = null;
+  getDb().then(function (c) {
+    if (stopped) return;
+    off = c.fs.onSnapshot(c.fs.doc(c.db, 'teachers', hash, 'fundraisers', id),
+      function (snap) { if (!stopped) cb(snap.exists() ? Object.assign({ id: snap.id }, snap.data()) : null, null); },
+      function (err) { if (!stopped) cb(null, err); });
+  }).catch(function (err) { if (!stopped) cb(null, err); });
+  return function () { stopped = true; if (off) off(); };
+}
+export function watchClasses(hash, cb) {
+  var stopped = false, off = null;
+  getDb().then(function (c) {
+    if (stopped) return;
+    off = c.fs.onSnapshot(c.fs.collection(c.db, 'teachers', hash, 'classes'),
+      function (snap) { if (!stopped) cb(snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }), null); },
+      function (err) { if (!stopped) cb(null, err); });
+  }).catch(function (err) { if (!stopped) cb(null, err); });
+  return function () { stopped = true; if (off) off(); };
+}
+export async function loadClass(hash, id) {
+  var c = await getDb();
+  var snap = await c.fs.getDoc(c.fs.doc(c.db, 'teachers', hash, 'classes', id));
+  return snap.exists() ? Object.assign({ id: snap.id }, snap.data()) : null;
+}
 export async function loadFundraiser(hash, id) {
   var c = await getDb();
   var snap = await c.fs.getDoc(c.fs.doc(c.db, 'teachers', hash, 'fundraisers', id));
@@ -86,7 +145,7 @@ export async function loadFundraiser(hash, id) {
 }
 
 // ---- Writing (queued, so a lost connection never loses changes) ----
-var queue = new Map();      // "hash/id" -> { fields, create }
+var queue = new Map();      // "hash/collection/id" -> { fields, create }
 var inflight = 0;
 var failing = false;        // last attempt could not reach the database
 var fatal = false;          // the database refused the data
@@ -114,8 +173,11 @@ export function whenSaved(ms) {
   });
 }
 
-export function saveFundraiser(hash, id, fields, opts) {
-  var k = hash + '/' + id;
+export function saveFundraiser(hash, id, fields, opts) { queueSave(hash, 'fundraisers', id, fields, opts); }
+// Classes are saved the same way (nothing is ever deleted: set archived: true).
+export function saveClass(hash, id, fields, opts) { queueSave(hash, 'classes', id, fields, opts); }
+function queueSave(hash, col, id, fields, opts) {
+  var k = hash + '/' + col + '/' + id;
   var e = queue.get(k) || { fields: {}, create: false };
   Object.assign(e.fields, fields);
   if (opts && opts.create) e.create = true;
@@ -149,7 +211,7 @@ export async function flush() {
     var data = Object.assign({}, e.fields, { updatedAt: c.fs.serverTimestamp() });
     if (e.create) data.createdAt = c.fs.serverTimestamp();
     try {
-      await c.fs.setDoc(c.fs.doc(c.db, 'teachers', parts[0], 'fundraisers', parts[1]), data, { merge: true });
+      await c.fs.setDoc(c.fs.doc(c.db, 'teachers', parts[0], parts[1], parts[2]), data, { merge: true });
       failing = false;
     } catch (err) {
       if (err && (err.code === 'permission-denied' || err.code === 'invalid-argument')) { fatal = true; console.error(err); }

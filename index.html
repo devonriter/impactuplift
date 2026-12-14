@@ -115,6 +115,7 @@
     <button type="button" class="nl" id="nav-dash">My Dashboard</button>
     <a class="nl" href="/learning.html">Learning Center</a>
     <a class="nl" href="/promo.html">Resources</a>
+    <a class="nl" href="/teacher.html">For Teachers</a>
     <span class="pts" id="nav-pts" role="status" hidden></span>
   </nav></header>
   <main class="wrap">
@@ -127,6 +128,8 @@
 
 <script type="module">
 import * as store from '/js/store.js';
+// A class link (/?t=...&c=...) remembers the teacher and class in this browser, so nobody retypes an email.
+if (await store.applyTeacherLink(location.search)) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
 (function () {
   var KEY = 'fundraiserHub.v1';
   var VISION_KEY = 'fundraiserHub.visionBoards.v1';
@@ -182,7 +185,7 @@ import * as store from '/js/store.js';
   var legacy = checkLegacy();      // progress saved in this browser before the database existed
 
   function fresh() {
-    return { step: 0, partner: '', idea: '', plan: {}, tasks: [], approved: false, approval: 'none', submitted: false, report: {} };
+    return { step: 0, partner: '', idea: '', plan: {}, tasks: [], approved: false, approval: 'none', submitted: false, report: {}, feedback: {}, classId: '' };
   }
   // Turns a saved fundraiser (or old browser progress) into the app's state.
   function fromData(d) {
@@ -195,6 +198,8 @@ import * as store from '/js/store.js';
     delete f.plan.team;
     f.approval = ['none', 'pending', 'approved', 'declined'].indexOf(d.approval) >= 0 ? d.approval : (d.approved ? 'approved' : 'none');
     f.approved = f.approval === 'approved';
+    f.feedback = d.feedback && typeof d.feedback === 'object' ? Object.assign({}, d.feedback) : {};
+    f.classId = typeof d.classId === 'string' ? d.classId : '';
     f.tasks = Array.isArray(d.tasks) ? d.tasks.map(function (t) { return !!t; }) : [];
     var rep = d.report && typeof d.report === 'object' ? Object.assign({}, d.report) : {};
     f.submitted = !!(rep.submitted || d.submitted);
@@ -211,15 +216,19 @@ import * as store from '/js/store.js';
     return t.slice(0, 120);
   }
   // What goes in the database. No names and no emails, and the vision board is saved by its own page.
-  function toDoc() {
+  // Approval, the teacher's notes and the class are the teacher's to change, so ordinary saves leave them alone.
+  // A student only asks for approval (extra = { approval: 'pending' }).
+  function toDoc(extra) {
     var tasks = [];
     for (var i = 0; i < TASKS.length; i++) tasks.push(!!state.tasks[i]);
-    return { title: titleOf(), partner: state.partner, idea: state.idea, step: state.step, plan: Object.assign({}, state.plan),
-      tasks: tasks, approval: state.approval, report: Object.assign({}, state.report, { submitted: !!state.submitted }) };
+    var d = { title: titleOf(), partner: state.partner, idea: state.idea, step: state.step, plan: Object.assign({}, state.plan),
+      tasks: tasks, report: Object.assign({}, state.report, { submitted: !!state.submitted }) };
+    if (isNew && store.getClassId()) d.classId = store.getClassId();
+    return Object.assign(d, extra || {});
   }
-  function save() {
+  function save(extra) {
     if (!fid) return;
-    store.saveFundraiser(hash, fid, toDoc(), { create: isNew });
+    store.saveFundraiser(hash, fid, toDoc(extra), { create: isNew });
     isNew = false;
   }
 
@@ -367,14 +376,15 @@ import * as store from '/js/store.js';
   }
   var STATUS_TEXT = { none: 'Not requested yet', pending: 'Approval Pending', approved: 'Approved', declined: 'Declined' };
   function setApproval(v) {
-    state.approval = v; state.approved = v === 'approved';
-    if (!state.approved) state.tasks = [];
-    save(); render();
+    // Only the request is saved from here. The teacher approves or sends back on the Teacher page.
+    state.approval = v; state.approved = false;
+    state.tasks = [];
+    save({ approval: v }); render();
   }
   function emailText() {
     var pl = state.plan, pn = (find(PARTNERS, state.partner) || {}).name || '';
     return ['Fundraiser name: ' + pl.name, 'Nonprofit partner: ' + pn, 'Date: ' + pl.date, 'Location: ' + pl.location, 'Jobs: ' + pl.roles,
-      'Goal: ' + pl.goal, 'Materials: ' + pl.materials, 'Promotion: ' + pl.promo, '', 'Options: [ Approve ]   [ Decline ]'].join('\n');
+      'Goal: ' + pl.goal, 'Materials: ' + pl.materials, 'Promotion: ' + pl.promo].join('\n');
   }
   function stepRun() {
     var box = h('div', {}, [h('h2', { text: 'Step 4: Run your fundraiser' })]);
@@ -382,7 +392,7 @@ import * as store from '/js/store.js';
     box.appendChild(h('div', { class: 'card', 'aria-live': 'polite' }, [
       h('h3', {}, ['Teacher approval: ', h('span', { class: 'pill ' + (ap === 'approved' ? 'approved' : ap === 'declined' ? 'declined' : 'pending'), text: STATUS_TEXT[ap] })]),
       h('p', { text: ap === 'approved' ? 'Your teacher approved this fundraiser. The checklist is open.'
-        : ap === 'declined' ? 'Your teacher declined this fundraiser. Update your plan in Step 3, then request approval again.'
+        : ap === 'declined' ? 'Your teacher sent this back. Read the note below, update your plan in Step 3, then request approval again.'
         : ap === 'pending' ? 'Waiting for your teacher to decide. The checklist stays locked until then.'
         : 'You must get teacher approval before you start your real fundraiser. The app never approves it for you.' })
     ]));
@@ -390,8 +400,8 @@ import * as store from '/js/store.js';
     if (ap !== 'approved') {
       var form = h('div', { class: 'card' }, [h('h3', { text: 'Ask your teacher' })]);
       var msg = h('p', { class: 'msg', 'aria-live': 'polite' });
-      form.appendChild(h('p', { text: 'The request goes to your teacher: ' + email }));
-      form.appendChild(h('p', { class: 'small', text: 'You only use your teacher\'s email. We never ask for yours.' }));
+      form.appendChild(h('p', { text: 'Your teacher sees this request on the For Teachers page (' + who() + ').' }));
+      form.appendChild(h('p', { class: 'small', text: 'The site does not send any email. We never ask for yours.' }));
       form.appendChild(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'primary', text: ap === 'pending' ? 'Request Approval again' : 'Request Approval',
         onclick: function () {
           if (!state.partner || !planDone()) { msg.textContent = 'Finish Step 1 (partner) and Step 3 (every plan box) first, so your teacher sees the whole plan.'; return; }
@@ -401,10 +411,12 @@ import * as store from '/js/store.js';
       box.appendChild(form);
     }
 
+    if (ap === 'declined' && state.feedback && state.feedback.note) {
+      box.appendChild(h('div', { class: 'card warn' }, [h('h3', { text: 'Note from your teacher' }), h('p', { text: String(state.feedback.note) })]));
+    }
     if (ap === 'pending' || ap === 'declined') {
       box.appendChild(h('div', { class: 'card' }, [
-        h('h3', { text: 'What your teacher\'s email says' }),
-        h('p', { class: 'small', text: 'To: ' + email }),
+        h('h3', { text: 'What your teacher will see' }),
         h('pre', { style: 'white-space:pre-wrap;font-family:inherit;margin:0', text: emailText() })
       ]));
     }
@@ -422,17 +434,6 @@ import * as store from '/js/store.js';
     box.appendChild(h('h3', { text: 'Implementation checklist' }));
     box.appendChild(list);
 
-    var demo = h('div', { class: 'demo' }, [
-      h('strong', { text: 'Prototype demo only: pretend to be the teacher' }),
-      h('p', { class: 'small', text: 'This practice version cannot send real email or hear back from a teacher, because the site has no server yet. These buttons show what the teacher\'s Approve and Decline choices would do. In the real version only the teacher can use them.' })
-    ]);
-    var row = h('div', { class: 'row' }, [
-      h('button', { type: 'button', class: 'green', text: 'Approve (sample)', disabled: ap !== 'pending', onclick: function () { setApproval('approved'); } }),
-      h('button', { type: 'button', text: 'Decline (sample)', disabled: ap !== 'pending', onclick: function () { setApproval('declined'); } }),
-      h('button', { type: 'button', text: 'Reset', onclick: function () { setApproval('none'); } })
-    ]);
-    demo.appendChild(row);
-    box.appendChild(demo);
     return box;
   }
   function stepPoints() {
@@ -508,8 +509,8 @@ import * as store from '/js/store.js';
     render();
   }
   async function enter() {
-    if (!email) { view = 'email'; render(); return; }
-    hash = await store.hashEmail(email);
+    if (!store.hasTeacher()) { view = 'email'; render(); return; }
+    hash = await store.getTeacherHash();
     proceed();
   }
   function proceed() {
@@ -519,6 +520,7 @@ import * as store from '/js/store.js';
       fid = store.newId(); isNew = true; state = fresh(); state.step = 1; view = 'run'; render();
     } else showList();
   }
+  function who() { return email || 'the teacher from your class link'; }
   function ms(f) { var t = f.updatedAt; return t && t.toMillis ? t.toMillis() : Date.now(); }
 
   var JOURNEY = [['🤝', 'Choose a Partner'], ['💡', 'Choose a Fundraiser'], ['📝', 'Plan It'], ['✅', 'Get Approval & Take Action'], ['🏅', 'Earn Your Credit']];
@@ -549,8 +551,8 @@ import * as store from '/js/store.js';
     el.hidden = false; el.textContent = '⭐ ' + creditFor(f).p.total + ' points';
   }
   function startHomeWatch() {
-    if (homeStop || !email) return;
-    store.hashEmail(email).then(function (hh) {
+    if (homeStop || !store.hasTeacher()) return;
+    store.getTeacherHash().then(function (hh) {
       if (homeStop) return;
       homeStop = store.watchFundraisers(hh, function (list) {
         homeList = list ? list.filter(function (f) { return f.archived !== true; }) : null;
@@ -608,10 +610,10 @@ import * as store from '/js/store.js';
       dash = h('div', { class: 'card dash' }, [dl,
         h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': done, 'aria-label': 'Checklist progress' }, [h('span', { style: 'width:' + Math.round(done / total * 100) + '%' })]),
         h('div', { class: 'row' }, [h('button', { type: 'button', class: 'primary', text: 'View Details', onclick: async function () {
-          hash = await store.hashEmail(email); openFundraiser(f); } })])]);
+          hash = await store.getTeacherHash(); openFundraiser(f); } })])]);
     } else {
       dash = h('div', { class: 'card dash' }, [
-        h('p', { text: email ? (homeList ? 'You have no fundraisers yet. Start one and your progress will show up here.' : 'Loading your fundraiser…')
+        h('p', { text: store.hasTeacher() ? (homeList ? 'You have no fundraisers yet. Start one and your progress will show up here.' : 'Loading your fundraiser…')
           : 'No fundraiser to show yet. Enter your teacher\'s email and start a fundraiser, and your real progress will show up here.' }),
         h('div', { class: 'row' }, [h('button', { type: 'button', class: 'primary', text: 'View Details', onclick: enter })])]);
     }
@@ -633,7 +635,7 @@ import * as store from '/js/store.js';
     var board = h('div', { class: 'card' });
     var ranked = (homeList || []).map(function (x) { return { f: x, p: creditFor(x).p.total }; })
       .sort(function (a, b) { return b.p - a.p; }).slice(0, 10);
-    if (!ranked.length) board.appendChild(h('p', { text: email ? 'No fundraisers to rank yet. Start one and it will show up here.' : 'Enter your teacher\'s email to see your class leaderboard.' }));
+    if (!ranked.length) board.appendChild(h('p', { text: store.hasTeacher() ? 'No fundraisers to rank yet. Start one and it will show up here.' : 'Enter your teacher\'s email to see your class leaderboard.' }));
     else {
       var ol = h('ol', {});
       ranked.forEach(function (r, i) {
@@ -678,7 +680,7 @@ import * as store from '/js/store.js';
       inp,
       h('p', { class: 'small', text: 'You only type your teacher\'s email. We never ask for yours, and we never save a name or email in the database.' }),
       h('div', { class: 'row' }, [
-        h('button', { type: 'button', text: 'Cancel', onclick: function () { if (email) enter(); else { wantIdeas = false; view = 'home'; render(); } } }),
+        h('button', { type: 'button', text: 'Cancel', onclick: function () { if (store.hasTeacher()) enter(); else { wantIdeas = false; view = 'home'; render(); } } }),
         h('button', { type: 'submit', class: 'primary', text: 'Continue' })
       ]),
       msg
@@ -702,7 +704,7 @@ import * as store from '/js/store.js';
   function renderList() {
     var box = h('div', {}, [
       h('h2', { text: 'Your fundraisers' }),
-      h('p', { class: 'small', text: 'Teacher email: ' + email + '. Anyone who knows it can see and edit these fundraisers.' }),
+      h('p', { class: 'small', text: (email ? 'Teacher email: ' + email + '. ' : 'You joined with a class link. ') + 'Anyone who knows the teacher email can see and edit these fundraisers.' }),
       h('button', { type: 'button', text: 'Use a different teacher email', onclick: function () {
         if (stopList) stopList();
         store.clearTeacherEmail(); if (homeStop) { homeStop(); homeStop = null; } homeList = null; updateNavPts(); email = ''; hash = ''; fid = ''; view = 'email'; render();
@@ -746,7 +748,22 @@ import * as store from '/js/store.js';
     } }));
     return box;
   }
+  // While a fundraiser is open, listen for the teacher's decision so the page updates and never overwrites it.
+  var docStop = null, docFor = '';
+  function watchDoc() {
+    if (docFor === fid) return;
+    if (docStop) docStop();
+    docFor = fid;
+    docStop = store.watchFundraiser(hash, fid, function (d) {
+      if (!d || view !== 'run') return;
+      var n = fromData(d);
+      var changed = n.approval !== state.approval || JSON.stringify(n.feedback) !== JSON.stringify(state.feedback);
+      state.classId = n.classId;
+      if (changed) { state.approval = n.approval; state.approved = n.approved; state.feedback = n.feedback; render(); }
+    });
+  }
   function renderRun() {
+    watchDoc();
     var box = h('div', {}, [
       h('div', { class: 'row' }, [h('button', { type: 'button', text: '← My fundraisers', onclick: function () { showList(); } })]),
       stepper()
@@ -778,6 +795,7 @@ import * as store from '/js/store.js';
   function render() {
     app.innerHTML = '';
     app.setAttribute('tabindex', '-1');
+    if (view !== 'run' && docStop) { docStop(); docStop = null; docFor = ''; }
     showStatus();
     app.appendChild({ home: renderHome, email: renderEmail, list: renderList, run: renderRun }[view]());
   }
