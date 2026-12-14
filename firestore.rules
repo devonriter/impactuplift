@@ -4,8 +4,10 @@ rules_version = '2';
 // the app turns the email (trimmed, lowercased) into its SHA-256 hex string and keeps
 // that teacher's fundraisers at /teachers/{that string}/fundraisers. Anyone who knows
 // the email can open and edit those fundraisers (Devon decided this on Dec 2, 2026).
-// Nothing can list all teachers or all fundraisers, nothing can be deleted, and no
-// email address is stored. The copy of record is firestore.rules in the impactuplift
+// Classes (Devon decided this on Dec 14, 2026) sit beside them at
+// /teachers/{that string}/classes: the teacher's subject, unit and rubric for a
+// fundraiser campaign. Nothing can list all teachers or all fundraisers, nothing can
+// be deleted, and no email address is stored. The copy of record is firestore.rules in the impactuplift
 // repo; the builder may not change it.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -26,7 +28,11 @@ service cloud.firestore {
         let d = request.resource.data;
         return d.keys().hasOnly(['title', 'partner', 'idea', 'step', 'plan', 'tasks',
                                  'approval', 'report', 'vision', 'archived',
+                                 'classId', 'campaign', 'feedback',
                                  'createdAt', 'updatedAt'])
+          && shortText(d, 'classId', 40)
+          && smallMap(d, 'campaign')
+          && smallMap(d, 'feedback')
           && shortText(d, 'title', 120)
           && shortText(d, 'partner', 40)
           && shortText(d, 'idea', 40)
@@ -41,6 +47,30 @@ service cloud.firestore {
       }
       allow get, list: if validKey();
       allow create, update: if validKey() && validId() && validData();
+      allow delete: if false;
+    }
+    match /teachers/{teacherKey}/classes/{classId} {
+      function validClass() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'subject', 'unit', 'focus', 'mode', 'partner',
+                                 'dueDate', 'rubric', 'settings', 'archived',
+                                 'createdAt', 'updatedAt'])
+          && (!('name' in d) || (d.name is string && d.name.size() <= 80))
+          && (!('subject' in d) || (d.subject is string && d.subject.size() <= 40))
+          && (!('unit' in d) || (d.unit is string && d.unit.size() <= 120))
+          && (!('focus' in d) || (d.focus is string && d.focus.size() <= 1000))
+          && (!('mode' in d) || d.mode in ['groups', 'class'])
+          && (!('partner' in d) || (d.partner is string && d.partner.size() <= 40))
+          && (!('dueDate' in d) || (d.dueDate is string && d.dueDate.size() <= 20))
+          && (!('rubric' in d) || (d.rubric is list && d.rubric.size() <= 12))
+          && (!('settings' in d) || (d.settings is map && d.settings.size() <= 30))
+          && (!('archived' in d) || d.archived is bool)
+          && d.updatedAt == request.time;
+      }
+      allow get, list: if teacherKey.matches('^[0-9a-f]{64}$');
+      allow create, update: if teacherKey.matches('^[0-9a-f]{64}$')
+                            && classId.matches('^[A-Za-z0-9_-]{6,40}$')
+                            && validClass();
       allow delete: if false;
     }
   }
