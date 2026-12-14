@@ -1,20 +1,20 @@
 // Lessons and prompts shared by the campaign steps (index.html) and the Learning Center.
 // Every activity has a short lesson and a few questions. All numbers are practice numbers.
 export var SUBJECTS = [
-    { id: 'math', icon: '🧮', name: 'Math', blurb: 'Budgets, percentages and totals.', acts: [
-      { id: 'math1', title: 'Budget and percent of goal',
-        lesson: 'A budget lists what you expect to spend (costs) and what you expect to earn (sales). Profit = sales − costs. To find the percent of your goal, divide your profit by your goal and multiply by 100. These dollar amounts are practice numbers only. No real money is collected.',
+    { id: 'math', icon: '🧮', name: 'Math', blurb: 'Goals, percentages and totals.', acts: [
+      { id: 'math1', title: 'Donations toward a goal',
+        lesson: 'A campaign goal is the amount of donations you hope to reach. Percent of goal = donations so far ÷ goal × 100. You can also work out what each dollar buys for the partner: if one meal costs $3, then $30 buys 10 meals. These dollar amounts are practice numbers only. No real money is collected on this site.',
         calc: true,
         fields: [
           ['goal', 'Your practice goal in dollars (example: 500)', 'number'],
-          ['costs', 'Total practice costs in dollars (supplies, flyers, and so on)', 'number'],
-          ['sales', 'Total practice sales in dollars you expect', 'number'],
-          ['apply', 'Apply it: which cost could you lower, and how would that change your profit?', 'text']
+          ['donations', 'Practice donations toward the goal so far, in dollars (example: 120)', 'number'],
+          ['price', 'Practice cost of one thing the partner provides, like one meal or one hygiene kit, in dollars (example: 3)', 'number'],
+          ['apply', 'Apply it: how many of those things would your goal buy for the partner, and how could you say that in a slogan?', 'text']
         ] },
       { id: 'math2', title: 'Track your totals',
-        lesson: 'A running total adds each new amount to the sum so far. Tracking totals each day shows whether you are on pace. If your goal is 300 and you want to finish in 5 days, you need about 300 ÷ 5 = 60 per day.',
+        lesson: 'A running total adds each new amount to the sum so far. Tracking donations each day shows whether you are on pace. If your goal is 300 and you want to finish in 5 days, you need about 300 ÷ 5 = 60 per day.',
         fields: [
-          ['days', 'How many days will your fundraiser run?', 'number'],
+          ['days', 'How many days will your campaign run?', 'number'],
           ['perday', 'Goal ÷ days: about how much do you need per day (practice dollars)?', 'number'],
           ['apply', 'Apply it: write 3 daily totals for a practice week and say if you are on pace.', 'text']
         ] }
@@ -31,7 +31,7 @@ export var SUBJECTS = [
         lesson: 'A persuasive announcement has a hook (grab attention), a reason (why it matters), and a call to action (what to do and when). Keep it short and respectful.',
         fields: [
           ['hook', 'Hook: write one opening sentence.', 'text'],
-          ['reason', 'Reason: why does your fundraiser matter?', 'text'],
+          ['reason', 'Reason: why does your campaign matter?', 'text'],
           ['cta', 'Call to action: what should people do, and when?', 'text']
         ] }
     ] },
@@ -47,26 +47,26 @@ export var SUBJECTS = [
         lesson: 'Throughout history, groups such as religious communities, unions and neighborhood groups have helped people in need. Today, nonprofits do this work with donations, volunteers and partnerships.',
         fields: [
           ['how', 'Describe two ways an organization can support a community.', 'text'],
-          ['compare', 'How is a school fundraiser like or different from that kind of help?', 'text']
+          ['compare', 'How is a school campaign like or different from that kind of help?', 'text']
         ] }
     ] },
     { id: 'science', icon: '🔬', name: 'Science', blurb: 'Sustainability, health and resources.', acts: [
       { id: 'sci1', title: 'Responsible use of resources',
         lesson: 'Sustainability means using resources so there is enough for the future. Reusing, reducing waste and choosing simple materials all help. Public health means keeping a whole community safe and healthy, for example with clean hygiene supplies.',
         fields: [
-          ['waste', 'List 2 ways your fundraiser could create less waste.', 'text'],
-          ['health', 'How could your fundraiser keep people healthy and safe (clean hands, food safety)?', 'text']
+          ['waste', 'List 2 ways your campaign could create less waste.', 'text'],
+          ['health', 'How could your campaign keep people healthy and safe, for example by sharing true health facts?', 'text']
         ] },
       { id: 'sci2', title: 'Test a prediction',
-        lesson: 'A hypothesis is a prediction you can test. Example: "If we post flyers two days early, then more people will come." You test it by collecting data and comparing.',
+        lesson: 'A hypothesis is a prediction you can test. Example: "If we post flyers two days early, then more people will see our campaign." You test it by collecting data and comparing.',
         fields: [
-          ['hyp', 'Write an "If... then..." hypothesis about your fundraiser.', 'text'],
+          ['hyp', 'Write an "If... then..." hypothesis about your campaign.', 'text'],
           ['data', 'What data would you collect to test it?', 'text'],
           ['apply', 'Apply it: how will you change your plan if the data surprises you?', 'text']
         ] }
     ] },
     { id: 'art', icon: '🎨', name: 'Art', blurb: 'Posters, logos and promotion.', acts: [
-      { id: 'art1', title: 'Plan a fundraiser poster',
+      { id: 'art1', title: 'Plan a campaign poster',
         lesson: 'Good posters use contrast (dark on light), a clear focal point, large readable text, and a few colors. The most important words should be the biggest.',
         fields: [
           ['focal', 'What is the focal point (the first thing people should see)?', 'text'],
@@ -77,7 +77,7 @@ export var SUBJECTS = [
         lesson: 'A logo is a simple symbol that people remember. Simple shapes work best, and it should still be clear when it is small.',
         fields: [
           ['shape', 'Describe your logo using simple shapes.', 'text'],
-          ['meaning', 'What does your logo mean for your fundraiser?', 'text']
+          ['meaning', 'What does your logo mean for your campaign?', 'text']
         ] }
     ] },
     { id: 'business', icon: '💼', name: 'Business', blurb: 'Marketing, planning and entrepreneurship.', acts: [
@@ -127,7 +127,7 @@ export var KIT = {
       ['sources', 'Sources: where each fact came from (website, book, partner page). Do not list any person\'s name.']] } },
   history: { name: 'History', icon: '🌍', acts: ['his1', 'his2'],
     example: 'Make a short video about how the history of work in Detroit connects to job training needs today.',
-    connect: [['hist', 'Which event, time period or idea from our unit helps explain why this problem exists?'], ['change', 'What changed over time that matters to this problem?']],
+    connect: [['hist', 'Which time period or idea from our unit helps explain why this problem exists?'], ['change', 'What changed over time that matters to this problem?']],
     make: { title: 'Explainer with facts and sources', intro: 'Explain the problem in your own words, with facts and where they came from.', fields: [
       ['explain', 'Write a short explainer of the problem for your audience.'],
       ['facts', 'List 3 facts you used.'],

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Social Media Promotion Center | Fundraiser Hub</title>
+<title>Impact Uplift | Promotion Center</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; max-width: 760px; margin-inline: auto; line-height: 1.55; color: #1f2933; background: #f3f4f6; font-size: 1.05rem; }
@@ -30,33 +30,41 @@
   canvas { max-width: 100%; height: auto; border: 2px solid #d1d5db; border-radius: 8px; display: block; margin: 8px 0; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid #d1d5db; }
-  th { width: 5.5rem; color: #115e59; }
+  th { width: 7.5rem; color: #115e59; }
 </style>
 </head>
 <body>
-  <p><a class="btn" href="/">← Back to Fundraiser Hub</a></p>
+  <p><a class="btn" href="/">← Back to Impact Uplift</a></p>
   <h1>Social Media Promotion Center</h1>
-  <p>Ready-to-use posts, scripts, flyers, emails and a posting calendar to help you spread the word about your fundraiser.</p>
+  <p>Ready-to-use posts, scripts, flyers, emails and a posting calendar to help you spread the word about your campaign.</p>
   <div class="notice" role="note">
-    <strong>Practice version.</strong> You copy and post things yourself. This app never posts for you, never asks you to connect a social media account, and never takes money. Everything you type here stays in your browser. Please do not type last names, emails, phone numbers or addresses. Never share photos or stories of people who use the partners' services, and only say things that are true about your fundraiser.
+    <strong>Practice version.</strong> You copy and post things yourself. This app never posts for you, never asks you to connect a social media account, and never takes money. Everything you type here stays in your browser. Please do not type last names, emails, phone numbers or addresses. Never share photos or stories of people who use the partners' services, and only say things that are true about your campaign.
   </div>
 
   <section class="panel" aria-labelledby="custom-h">
     <h2 id="custom-h">1. Make it yours</h2>
-    <p class="small">Fill this in and every post, script, flyer and email below updates. Leave a box empty and a [PLACEHOLDER] shows up so you remember to fill it in.</p>
-    <label for="f-title">Fundraiser name</label>
-    <input id="f-title" maxlength="80" placeholder="Example: Eastside Bake Sale for Neighbors">
+    <p class="small">Fill this in and every post, script, flyer and email below updates. Leave a box empty and a [PLACEHOLDER] shows up so you remember to fill it in. Use something true from your class work in the "From our class" box.</p>
+    <label for="f-title">Campaign name</label>
+    <input id="f-title" maxlength="80" placeholder="Example: Jobs for Detroit Campaign">
     <label for="f-partner">Partner</label>
     <select id="f-partner">
       <option value="bwd">Better Way Detroit</option>
       <option value="drmm">Detroit Rescue Mission Ministries</option>
     </select>
-    <label for="f-what">What are we doing? (short)</label>
+    <label for="f-what">What are we making? (short)</label>
     <input id="f-what" maxlength="80" placeholder="Example: posters and a short video">
-    <label for="f-when">When and where?</label>
-    <input id="f-when" maxlength="80" placeholder="Example: Friday, May 8 after school at the main entrance">
+    <label for="f-audience">Audience: who do we want to reach?</label>
+    <input id="f-audience" maxlength="100" placeholder="Example: families and students at our school">
+    <label for="f-message">Main message</label>
+    <input id="f-message" maxlength="160" placeholder="Example: A steady job can change a whole life.">
+    <label for="f-start">Campaign window: first day</label>
+    <input id="f-start" type="date">
+    <label for="f-end">Campaign window: last day</label>
+    <input id="f-end" type="date">
     <label for="f-goal">Our goal (optional, only a goal you really have)</label>
-    <input id="f-goal" maxlength="60" placeholder="Example: $200 for the partner">
+    <input id="f-goal" maxlength="60" placeholder="Example: 200 people reached, or $200 for the partner">
+    <label for="f-fact">From our class: a fact, a persuasive line, or what each dollar buys</label>
+    <input id="f-fact" maxlength="160" placeholder="Example: $3 buys about one meal (our estimate).">
     <label for="f-school">School or group name (optional, no student names)</label>
     <input id="f-school" maxlength="60" placeholder="Example: Riter CREW">
     <p><strong>Official donation page:</strong> <a id="donlink" target="_blank" rel="noopener"></a></p>
@@ -70,7 +78,7 @@
     <div id="content" role="tabpanel" tabindex="-1"></div>
   </section>
 
-  <p><a class="btn primary" href="/">Back to my fundraiser</a></p>
+  <p><a class="btn primary" href="/">Back to my campaign</a></p>
 
 <script>
 (function () {
@@ -78,23 +86,33 @@
     bwd: { name: 'Better Way Detroit', url: 'https://www.betterwaydetroit.org/donate', tag: '#BetterWayDetroit' },
     drmm: { name: 'Detroit Rescue Mission Ministries', url: 'https://giving.drmm.org/-/XKQZFXJS', tag: '#DRMM' }
   };
-  var KEYS = ['title', 'partner', 'what', 'when', 'goal', 'school'];
+  var KEYS = ['title', 'partner', 'what', 'audience', 'message', 'start', 'end', 'goal', 'fact', 'school'];
+  var MAXLEN = { audience: 100, message: 160, fact: 160, start: 10, end: 10 };
   var el = {};
   KEYS.forEach(function (k) { el[k] = document.getElementById('f-' + k); });
 
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem('promoCenter') || '{}'); } catch (e) {}
   KEYS.forEach(function (k) { if (typeof saved[k] === 'string') el[k].value = saved[k]; });
-  // The campaign steps open this page with the campaign name, partner and goal filled in.
+  // The campaign steps open this page with the campaign name, partner, audience, main message and goal filled in.
   var q = new URLSearchParams(location.search);
-  KEYS.forEach(function (k) { var v = q.get(k); if (v) el[k].value = v.slice(0, 80); });
+  KEYS.forEach(function (k) { var v = q.get(k); if (v) el[k].value = v.slice(0, MAXLEN[k] || 80); });
   if (!PARTNERS[el.partner.value]) el.partner.value = 'bwd';
 
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function niceDate(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+    return m && MONTHS[+m[2] - 1] ? MONTHS[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1] : '';
+  }
   function vals() {
     var p = PARTNERS[el.partner.value] || PARTNERS.bwd;
     function v(k, ph) { return el[k].value.trim() || '[' + ph + ']'; }
+    var s0 = niceDate(el.start.value), e0 = niceDate(el.end.value);
     return {
-      title: v('title', 'FUNDRAISER NAME'), what: v('what', 'WHAT WE ARE DOING'), when: v('when', 'WHEN AND WHERE'),
+      title: v('title', 'CAMPAIGN NAME'), what: v('what', 'WHAT WE ARE MAKING'),
+      audience: v('audience', 'WHO WE WANT TO REACH'), message: v('message', 'MAIN MESSAGE'), fact: v('fact', 'A FACT OR LINE FROM OUR CLASS'),
+      start: s0 || '[START DATE]', end: e0 || '[END DATE]', window: (s0 || '[START DATE]') + ' to ' + (e0 || '[END DATE]'),
+      windowSet: !!(s0 && e0),
       goal: el.goal.value.trim(), school: el.school.value.trim(),
       partner: p.name, link: p.url, ptag: p.tag
     };
@@ -108,51 +126,53 @@
 
   var SECTIONS = [
     { id: 'ig', name: 'Instagram', intro: 'Post and Story ideas for Instagram. Add your own picture or use a flyer from the Flyers tab. Do not show faces of people the partner serves.', items: [
-      { t: 'Announcement post caption', b: 'We are teaming up to help {partner}! 💙\n{title}: {what}.\n📅 {when}\n{goalLine}Donations go straight to {partner} on their official page: {link}\nCome out, share this post and bring a friend!\n#Fundraiser {ptag} ' + TAGS },
-      { t: 'Why we care caption', b: 'Everyone in Detroit deserves dignity and a fresh start. {partner} works every day to help neighbors, and we want to help them do it.\nLearn more and give on their official page: {link}\n{title} is {when}.\n#Fundraiser {ptag} ' + TAGS },
-      { t: 'Countdown caption (day before)', b: 'Tomorrow is the day! ⏰\n{title}: {what}.\n📍 {when}\nSee you there. Give to {partner} at {link}\n#Fundraiser {ptag}' },
-      { t: 'Thank-you caption (after)', b: 'THANK YOU to everyone who supported {title}! 🙌\nYou helped us support {partner}. If you still want to give, their official page is {link}\n#ThankYou {ptag} ' + TAGS },
-      { t: 'Story 1: Announcement', b: 'Big text: "{title}"\nSmaller text: {when}\nSticker: Countdown\nTip: Use bright colors and keep text short.' },
-      { t: 'Story 2: Poll', b: 'Big text: "Will you come to {title}?"\nSticker: Poll with YES! and Maybe\nTip: Tap the people who say yes and remind them the day before.' },
-      { t: 'Story 3: Link sticker', b: 'Big text: "Want to help {partner}?"\nSticker: Link to {link}\nTip: Say that donations happen on the official page.' },
-      { t: 'Hashtags to mix and match', b: '#Fundraiser {ptag} #Detroit #DetroitCommunity #StudentsHelping #CommunityFirst #GiveBack #MetroDetroit #HighSchoolHelpers' }
+      { t: 'Launch post caption', b: 'We are teaming up to help {partner}! 💙\n{title}: {message}\nDid you know? {fact}\n📅 Our campaign runs {window}.\n{goalLine}Please give on the partner\'s official page and share this post with {audience}: {link}\n#Campaign {ptag} ' + TAGS },
+      { t: 'Why we care caption', b: 'Everyone in Detroit deserves dignity and a fresh start. {partner} works every day to help neighbors, and we want to help them do it.\n{fact}\nLearn more and give on their official page: {link}\nOur campaign runs {window}. Please share it.\n#Campaign {ptag} ' + TAGS },
+      { t: 'Reminder caption (middle of the window)', b: 'Our campaign for {partner} is still going until {end}! ⏰\n{message}\n{fact}\nGive on their official page and share this post: {link}\n#Campaign {ptag}' },
+      { t: 'Last day caption', b: 'Last day! {title} ends today ({end}).\n{goalLine}If you can, give on the official page of {partner}: {link}\nPlease share this post one more time. Thank you!\n#Campaign {ptag}' },
+      { t: 'Thank-you caption (after)', b: 'THANK YOU to everyone who gave and shared {title}! 🙌\nYou helped us support {partner}. If you still want to give, their official page is {link}\n#ThankYou {ptag} ' + TAGS },
+      { t: 'Story 1: Launch', b: 'Big text: "{title}"\nSmaller text: {message}\nSticker: Countdown to {end}\nTip: Use bright colors and keep text short.' },
+      { t: 'Story 2: Poll', b: 'Big text: "Did you know? {fact}"\nSticker: Poll with "Tell me more" and "I will share it"\nTip: Send the link to the people who vote yes.' },
+      { t: 'Story 3: Link sticker', b: 'Big text: "Want to help {partner}?"\nSticker: Link to {link}\nTip: Say that giving happens on the official page, and ask people to share the campaign.' },
+      { t: 'Hashtags to mix and match', b: '#Campaign {ptag} #Detroit #DetroitCommunity #StudentsHelping #CommunityFirst #GiveBack #MetroDetroit #HighSchoolHelpers' }
     ] },
     { id: 'tt', name: 'TikTok', intro: 'Short video ideas. Film only yourselves and your team with permission. Never film people at shelters or people the partner serves.', items: [
-      { t: 'Idea 1: "Why we are doing this" (20 sec)', b: 'Script:\n[0-3s] On screen text: "We are helping {partner}."\n[3-12s] Say: "Our class is running {title}: {what}. It is {when}."\n[12-20s] Say: "Find the official donation page at the link in our bio. Please share!"\nFilming tips: Film in a bright place, hold the phone sideways steady or vertical, keep it under 20 seconds.' },
-      { t: 'Idea 2: "Behind the scenes" (15 sec)', b: 'Script:\n[0-5s] Quick clips of making signs and getting supplies ready.\n[5-12s] Text: "Getting ready for {title}!"\n[12-15s] Text: "{when}"\nFilming tips: Use fast cuts, add music from the app\'s free sound library, and ask everyone in the shot if they are okay being in it.' },
-      { t: 'Idea 3: "3 facts" (25 sec)', b: 'Script:\n[0-5s] Say: "3 things to know about {partner}."\n[5-20s] Read three facts from the Partners page (https://impactuplift.org/partners.html). Use only what is on that page.\n[20-25s] Say: "Learn more at their official page. Link in bio."\nFilming tips: Show the fact as big text on screen. Do not make up numbers.' },
-      { t: 'Idea 4: "Countdown challenge" (10 sec)', b: 'Script:\n[0-10s] Show the days left on paper: 3, 2, 1. Say: "{title} is almost here!"\nFilming tips: Ask a friend to hold up the paper. End with a smile and wave.' },
-      { t: 'Caption for any video', b: '{title} to help {partner}! {when}. Official donation page is in our bio. #Fundraiser {ptag} #Detroit #StudentsHelping' }
+      { t: 'Idea 1: "Why we are doing this" (20 sec)', b: 'Script:\n[0-3s] On screen text: "We are helping {partner}."\n[3-12s] Say: "Our class made {title} for {audience}. {message}"\n[12-20s] Say: "Give on the official page, link in our bio, and share this video until {end}!"\nFilming tips: Film in a bright place, hold the phone steady, keep it under 20 seconds.' },
+      { t: 'Idea 2: "Behind the scenes" (15 sec)', b: 'Script:\n[0-5s] Quick clips of making {what}.\n[5-12s] Text: "Making {title} for {partner}!"\n[12-15s] Text: "Campaign runs {window}"\nFilming tips: Use fast cuts, add music from the app\'s free sound library, and ask everyone in the shot if they are okay being in it.' },
+      { t: 'Idea 3: "What we learned" (25 sec)', b: 'Script:\n[0-5s] Say: "Something we learned in class about {partner}\'s work."\n[5-20s] Say: "{fact}"\n[20-25s] Say: "Give on their official page and share this. Link in bio."\nFilming tips: Show the fact as big text on screen. Do not make up numbers. You can also read facts from the Partners page (https://impactuplift.org/partners.html).' },
+      { t: 'Idea 4: "Goal check" (10 sec)', b: 'Script:\n[0-10s] Show a sign with how far you are toward your goal. Say: "{title} ends {end}. Help us share it!"\nFilming tips: Ask a friend to hold the sign. Only show numbers that are true.' },
+      { t: 'Caption for any video', b: '{title} to help {partner}! {message} Runs {window}. Official donation page is in our bio. #Campaign {ptag} #Detroit #StudentsHelping' }
     ] },
     { id: 'fb', name: 'Facebook', intro: 'Posts that parents, neighbors and community groups can share. Ask an adult before posting in a community group.', items: [
-      { t: 'Event announcement', b: 'Join us for {title}!\n{what}, to support {partner}.\nWhen and where: {when}\n{goalLine}Official donation page: {link}\nPlease share this with friends and family. Thank you for supporting our community!' },
-      { t: 'Short shareable message', b: 'Students are helping {partner}! Come to {title} ({when}) or learn how to give at {link}. Please share. 💙' },
-      { t: 'Message for a community group (ask an adult first)', b: 'Hello neighbors! Students from {school} are running {title} to support {partner}. {what}, {when}. We would be glad to see you there. The official donation page is {link}. Thank you!' },
-      { t: 'Reminder post', b: 'Reminder: {title} is coming up! {when}. Help us support {partner}. Official page: {link}' },
-      { t: 'Thank-you post', b: 'Thank you to everyone who came out and shared {title}! You helped students support {partner}. If you would like to give, their official page is {link}.' }
+      { t: 'Campaign announcement', b: '{title} is live!\n{message}\n{fact}\nOur campaign for {partner} runs {window}.\n{goalLine}Please give on the official donation page and share this post: {link}\nThank you for supporting our community!' },
+      { t: 'Short shareable message', b: 'Students are helping {partner}! {message} Give on their official page ({link}) and share this before {end}. 💙' },
+      { t: 'Message for a community group (ask an adult first)', b: 'Hello neighbors! Students from {school} made {title} to support {partner}. {message} {fact} Our campaign runs {window}. Please give on the official page, {link}, and share it with {audience}. Thank you!' },
+      { t: 'Reminder post', b: 'Reminder: {title} runs until {end}. {fact} Help us support {partner} by giving on their official page and sharing this post: {link}' },
+      { t: 'Thank-you post', b: 'Thank you to everyone who gave and shared {title}! You helped students support {partner}. If you would like to give, their official page is {link}.' }
     ] },
     { id: 'em', name: 'Emails', intro: 'Copy, paste into your own email, and ask your teacher to check it before sending. This app does not send email.', items: [
-      { t: 'Email to a teacher', b: 'Subject: Help us support {partner}\n\nHello,\n\nOur class is running {title}: {what}. It is {when}. We would be grateful if you shared the details with your classes.\n{goalLine}You can learn about {partner} and give on their official page: {link}\n\nThank you for your support!\n{school}' },
-      { t: 'Email to parents and families', b: 'Subject: Join us for {title}\n\nHello families,\n\nStudents at {school} are supporting {partner} with {title}. {what}, {when}.\n{goalLine}Giving is always optional. The official donation page is {link}.\n\nPlease share with anyone who might like to help. Thank you!' },
-      { t: 'Email to a community organization', b: 'Subject: Invitation to support {partner}\n\nHello,\n\nWe are high school students in Metro Detroit running {title} to support {partner}. We would be glad if your group shared our event ({when}) with your members.\nOfficial donation page: {link}\n\nThank you for considering it.\n{school}' },
-      { t: 'Thank-you email', b: 'Subject: Thank you!\n\nThank you for supporting {title}! Because of you, we were able to help {partner}.\nIf you want to learn more, visit {link}.\n\nWith gratitude,\n{school}' }
+      { t: 'Email to a teacher', b: 'Subject: Help us share a campaign for {partner}\n\nHello,\n\nOur class made {title} for {audience}. {message}\n{fact}\nThe campaign runs {window}. We would be grateful if you shared it with your classes.\n{goalLine}You can learn about {partner} and give on their official page: {link}\n\nThank you for your support!\n{school}' },
+      { t: 'Email to parents and families', b: 'Subject: Please share {title}\n\nHello families,\n\nStudents at {school} are supporting {partner} with {title}. {message}\n{fact}\nThe campaign runs {window}.\n{goalLine}Giving is always optional. The official donation page is {link}. Please share this email with anyone who might like to help.\n\nThank you!' },
+      { t: 'Email to a community organization', b: 'Subject: Invitation to share a campaign for {partner}\n\nHello,\n\nWe are high school students in Metro Detroit. Our campaign, {title}, runs {window}. {message}\nWe would be glad if your group shared it with your members and gave on the official page: {link}\n\nThank you for considering it.\n{school}' },
+      { t: 'Thank-you email', b: 'Subject: Thank you!\n\nThank you for giving to and sharing {title}! Because of you, we were able to help {partner}.\nIf you want to learn more, visit {link}.\n\nWith gratitude,\n{school}' }
     ] },
-    { id: 'fl', name: 'Flyers', flyer: true, intro: 'Choose a style, then download a picture you can print or post. Your fundraiser details are added for you.' },
-    { id: 'cal', name: 'Calendar', cal: true, intro: 'A suggested two-week plan. Day 0 is the day of your fundraiser. Change it to fit your schedule.' }
+    { id: 'fl', name: 'Flyers', flyer: true, intro: 'Choose a style, then download a picture you can print or post. Your campaign details are added for you.' },
+    { id: 'cal', name: 'Calendar', cal: true, intro: 'A suggested plan for your campaign window: launch, reminders in the middle, the last day, and a thank-you. Change it to fit your schedule.' }
   ];
 
-  var CAL = [
-    ['14 days before', 'Plan: finish your name, goal and flyer. Get your teacher to check everything.'],
-    ['10 days before', 'Instagram: announcement post. Email: teachers and parents.'],
-    ['7 days before', 'Facebook: event announcement. TikTok: "Why we are doing this" video.'],
-    ['5 days before', 'Instagram Story: poll. Hang flyers at school (ask first).'],
-    ['3 days before', 'TikTok: "Behind the scenes". Email: community organization.'],
-    ['2 days before', 'Instagram Story: link sticker. Facebook: share the short message.'],
-    ['1 day before', 'Instagram and TikTok: countdown. Facebook: reminder post.'],
-    ['Day 0: fundraiser day', 'Post a Story from the event (no faces without permission). Remind everyone where to go.'],
-    ['1 day after', 'Thank-you posts on Instagram and Facebook. Send the thank-you email.'],
-    ['1 week after', 'Share what you learned and remind people about the official donation page.']
-  ];
+  function calRows(d) {
+    return [
+      ['Before the window', 'Plan: finish your name, message and goal. Make the flyer. Your teacher approves the plan first.'],
+      ['Launch day (' + d.start + ')', 'Instagram: launch post. Facebook: campaign announcement. Email: teachers and families. TikTok: "Why we are doing this" video.'],
+      ['Day 2 or 3', 'Instagram Story: poll with a class fact. Hang flyers at school (ask first).'],
+      ['Middle of the window', 'Reminder 1: Instagram reminder caption and Facebook reminder post. Email: community organization.'],
+      ['A few days later', 'Reminder 2: TikTok "What we learned" video or "Goal check". Instagram Story: link sticker.'],
+      ['Last 2 days', 'Share the goal check. Remind people that the window ends on ' + d.end + '.'],
+      ['Last day (' + d.end + ')', 'Instagram last day caption. Post a thank-you preview on Stories. Remind everyone to give on the official page.'],
+      ['The day after', 'Thank-you posts on Instagram and Facebook. Send the thank-you email.'],
+      ['1 week after', 'Share what you learned and remind people about the official donation page.']
+    ];
+  }
 
   var tabs = document.getElementById('tabs');
   var content = document.getElementById('content');
@@ -215,11 +235,12 @@
     ctx.font = '500 52px system-ui, sans-serif';
     y = wrap(ctx, d.what.charAt(0).toUpperCase() + d.what.slice(1), 540, y + 50, 900, 66, 3);
     ctx.fillStyle = s.accent; ctx.font = '700 54px system-ui, sans-serif';
-    y = wrap(ctx, d.when, 540, y + 70, 900, 68, 3);
+    y = wrap(ctx, 'Campaign: ' + d.window, 540, y + 70, 900, 68, 2);
     ctx.fillStyle = s.ink; ctx.font = '600 48px system-ui, sans-serif';
     if (d.goal) y = wrap(ctx, 'Our goal: ' + d.goal, 540, y + 60, 900, 62, 2);
+    if (el.message.value.trim() && y < 900) { ctx.font = 'italic 500 42px system-ui, sans-serif'; wrap(ctx, '“' + el.message.value.trim() + '”', 540, y + 56, 900, 54, 2); ctx.font = '600 48px system-ui, sans-serif'; }
     ctx.font = '500 46px system-ui, sans-serif';
-    wrap(ctx, 'Supporting ' + d.partner, 540, 1030, 900, 60, 2);
+    wrap(ctx, 'Give on the official page to support ' + d.partner, 540, 1030, 900, 60, 2);
     ctx.font = '600 38px system-ui, sans-serif'; ctx.fillStyle = s.accent;
     wrap(ctx, 'Official donation page:', 540, 1150, 900, 50, 1);
     ctx.fillStyle = s.ink; ctx.font = '500 36px system-ui, sans-serif';
@@ -236,14 +257,14 @@
       b.addEventListener('click', function () { flyerStyle = k; render(); });
       row.appendChild(b);
     });
-    var canvas = mk('canvas', { role: 'img', 'aria-label': 'Preview of your flyer with the fundraiser name, date, partner and official donation link.' });
+    var canvas = mk('canvas', { role: 'img', 'aria-label': 'Preview of your flyer with the campaign name, campaign window, partner and official donation link.' });
     drawFlyer(canvas);
     var dl = mk('button', { type: 'button', 'class': 'primary', text: 'Download flyer (PNG picture)' });
     dl.addEventListener('click', function () {
       canvas.toBlob(function (blob) {
         if (!blob) { say('Could not make the picture. Try a screenshot instead.'); return; }
         var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = 'fundraiser-flyer.png';
+        a.href = URL.createObjectURL(blob); a.download = 'campaign-flyer.png';
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
         say('Flyer downloaded. Check your Downloads folder.');
@@ -254,9 +275,9 @@
   }
 
   function renderCal(box) {
-    var d = vals();
+    var d = vals(), CAL = calRows(d);
     var tbl = mk('table');
-    tbl.appendChild(mk('caption', { 'class': 'small', text: 'Suggested posting schedule' }));
+    tbl.appendChild(mk('caption', { 'class': 'small', text: 'Suggested posting schedule for the campaign window' }));
     CAL.forEach(function (r) {
       var tr = mk('tr');
       tr.appendChild(mk('th', { scope: 'row', text: r[0] }));
