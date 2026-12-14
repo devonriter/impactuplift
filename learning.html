@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Learning Center | Fundraiser Hub</title>
+<title>Impact Uplift | Learning Center</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; max-width: 800px; margin-inline: auto; line-height: 1.6; color: #1f2933; background: #eef7f6; font-size: 1.05rem; }
@@ -41,10 +41,10 @@
 </style>
 </head>
 <body>
-  <p><a class="btn" href="/">← Back to Fundraiser Hub</a></p>
+  <p><a class="btn" href="/">← Back to Impact Uplift</a></p>
   <h1>Learning Center</h1>
   <div class="notice" role="note">
-    <strong>Practice version.</strong> Your work is saved online with your fundraiser, so anyone who knows your teacher's email can see and edit it. Do not type names, emails, phone numbers or anything private. Use made-up numbers. Your teacher, not this website, decides grades and class credit.
+    <strong>Practice version.</strong> Your work is saved online with your campaign, so anyone who knows your teacher's email can see and edit it. Do not type names, emails, phone numbers or anything private. Use made-up numbers. Your teacher, not this website, decides grades and class credit.
   </div>
   <div id="app"></div>
 
@@ -53,7 +53,7 @@ import * as store from '/js/store.js';
 import * as SUBJ from '/js/subjects.js';
 (async function () {
   // ---- The lessons ----
-  // Every activity has a short lesson, a few questions, and a "use it on your fundraiser" question.
+  // Every activity has a short lesson, a few questions, and a "use it on your campaign" question.
   var SUBJECTS = SUBJ.SUBJECTS;
   var ALL = [];
   SUBJECTS.forEach(function (s) { s.acts.forEach(function (a) { a.subject = s.id; ALL.push(a); }); });
@@ -74,12 +74,12 @@ import * as SUBJ from '/js/subjects.js';
   }
   function msgBox(text) {
     app.innerHTML = '';
-    app.appendChild(h('div', { class: 'card' }, [h('p', { text: text }), h('a', { class: 'btn primary', href: '/', text: 'Go to the Fundraiser Hub' })]));
+    app.appendChild(h('div', { class: 'card' }, [h('p', { text: text }), h('a', { class: 'btn primary', href: '/', text: 'Go to Impact Uplift' })]));
   }
 
-  // ---- Who and which fundraiser ----
+  // ---- Who and which campaign ----
   var hash = await store.getTeacherHash();
-  if (!hash) { msgBox('The Learning Center saves your work with a fundraiser. Open the hub, enter your teacher email and start a fundraiser first.'); return; }
+  if (!hash) { msgBox('The Learning Center saves your work with a campaign. Open Impact Uplift, enter your teacher email and start a campaign first.'); return; }
   var fid = new URLSearchParams(location.search).get('f') || '';
   if (!/^[A-Za-z0-9_-]{6,40}$/.test(fid)) fid = '';
   var docs = null, loadErr = false;
@@ -120,13 +120,13 @@ import * as SUBJ from '/js/subjects.js';
     var list = (docs || []).filter(function (d) { return !d.archived; });
     var sel = h('select', { id: 'pick', onchange: function () {
       fid = sel.value; history.replaceState(null, '', fid ? '?f=' + encodeURIComponent(fid) : location.pathname); render();
-    } }, [h('option', { value: '', text: list.length ? 'Choose your fundraiser…' : 'No fundraisers yet' })]);
-    list.forEach(function (d) { var o = h('option', { value: d.id, text: d.title || 'Untitled fundraiser' }); if (d.id === fid) o.selected = true; sel.appendChild(o); });
-    box.appendChild(h('label', { for: 'pick', text: 'Which fundraiser are you learning with?' }));
+    } }, [h('option', { value: '', text: list.length ? 'Choose your campaign…' : 'No campaigns yet' })]);
+    list.forEach(function (d) { var o = h('option', { value: d.id, text: d.title || 'Untitled campaign' }); if (d.id === fid) o.selected = true; sel.appendChild(o); });
+    box.appendChild(h('label', { for: 'pick', text: 'Which campaign are you learning with?' }));
     box.appendChild(sel);
     var d = current();
     if (!d) {
-      box.appendChild(h('p', { class: 'small', text: list.length ? 'Choose a fundraiser so your work can be saved. You can read the subjects below, but you cannot save yet.' : 'Start a fundraiser in the hub first. You can read the subjects below, but you cannot save yet.' }));
+      box.appendChild(h('p', { class: 'small', text: list.length ? 'Choose a campaign so your work can be saved. You can read the subjects below, but you cannot save yet.' : 'Start a campaign on the home page first. You can read the subjects below, but you cannot save yet.' }));
     } else {
       var n = doneCount(d);
       box.appendChild(h('div', { class: 'card' }, [
@@ -150,10 +150,11 @@ import * as SUBJ from '/js/subjects.js';
   }
 
   function calcText(a, e) {
-    var g = parseFloat(e.a.goal), c = parseFloat(e.a.costs), s = parseFloat(e.a.sales);
-    if (isNaN(g) || isNaN(c) || isNaN(s)) return 'Fill in all three numbers to see your profit and percent of goal.';
-    var p = s - c;
-    return 'Profit = ' + s + ' − ' + c + ' = $' + (Math.round(p * 100) / 100) + '.  ' + (g > 0 ? 'Percent of goal = ' + (Math.round(p / g * 1000) / 10) + '%.' : 'Enter a goal above 0 to see the percent.');
+    var g = parseFloat(e.a.goal), d = parseFloat(e.a.donations), c = parseFloat(e.a.price);
+    if (isNaN(g) || isNaN(d)) return 'Fill in your goal and your donations to see your percent of goal.';
+    var out = g > 0 ? 'Percent of goal = ' + d + ' ÷ ' + g + ' × 100 = ' + (Math.round(d / g * 1000) / 10) + '%.' : 'Enter a goal above 0 to see the percent.';
+    if (c > 0) out += '  Your donations buy about ' + Math.floor(d / c) + ' items at $' + c + ' each' + (g > 0 ? ', and your goal would buy about ' + Math.floor(g / c) + '.' : '.');
+    return out;
   }
 
   function activityCard(a, d) {
@@ -184,7 +185,7 @@ import * as SUBJ from '/js/subjects.js';
           e.s = 's'; e.r = ''; putEntry(d, a.id, e); render();
         } })]));
       if (!filled) card.appendChild(h('p', { class: 'small', text: 'Answer at least one question to submit.' }));
-    } else card.appendChild(h('p', { class: 'small', text: 'Choose a fundraiser above to save and submit your answers.' }));
+    } else card.appendChild(h('p', { class: 'small', text: 'Choose a campaign above to save and submit your answers.' }));
     return card;
   }
 
@@ -199,7 +200,7 @@ import * as SUBJ from '/js/subjects.js';
       var items = ALL.filter(function (a) { var e = entry(d, a.id); return e.s === 's' || e.r; });
       if (!items.length) return;
       any = true;
-      var sec = h('div', { class: 'card' }, [h('h3', { text: d.title || 'Untitled fundraiser' }), h('p', { class: 'small', text: doneCount(d) + ' of ' + TOTAL + ' activities submitted' })]);
+      var sec = h('div', { class: 'card' }, [h('h3', { text: d.title || 'Untitled campaign' }), h('p', { class: 'small', text: doneCount(d) + ' of ' + TOTAL + ' activities submitted' })]);
       items.forEach(function (a) {
         var e = entry(d, a.id);
         var sub = SUBJECTS.filter(function (s) { return s.id === a.subject; })[0];
@@ -233,7 +234,7 @@ import * as SUBJ from '/js/subjects.js';
       h('button', { type: 'button', 'aria-pressed': mode === 'teacher' ? 'true' : 'false', text: 'Teacher review', onclick: function () { mode = 'teacher'; render(); } })
     ]));
     app.appendChild(statusEl);
-    if (loadErr) app.appendChild(h('div', { class: 'card' }, [h('p', { text: 'We cannot reach the database right now, so saved fundraisers cannot load. Please try again in a moment.' })]));
+    if (loadErr) app.appendChild(h('div', { class: 'card' }, [h('p', { text: 'We cannot reach the database right now, so saved campaigns cannot load. Please try again in a moment.' })]));
     else if (!docs) app.appendChild(h('p', { text: 'Loading…', 'aria-live': 'polite' }));
     else app.appendChild(mode === 'teacher' ? renderTeacher() : renderStudent());
     window.scrollTo(0, y);

@@ -363,14 +363,25 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
     q.set('title', titleOf());
     if (state.partner) q.set('partner', state.partner);
     if ((p.goal || '').trim()) q.set('goal', p.goal.trim().slice(0, 60));
+    if ((p.audience || '').trim()) q.set('audience', p.audience.trim().slice(0, 100));
+    if ((p.message || '').trim()) q.set('message', p.message.trim().slice(0, 160));
     return '/promo.html?' + q.toString();
+  }
+  function boardButton(label, cls) {
+    return h('button', { type: 'button', class: cls || '', text: label, onclick: function () {
+      // Let the newest changes reach the database first, so the board page finds this campaign.
+      store.whenSaved(1500).then(function () { location.href = '/vision.html?f=' + encodeURIComponent(fid); });
+    } });
   }
   function stepMake() {
     var kit = currentKit();
     var box = h('div', {}, [h('h2', { text: HEADINGS[3] })]);
     box.appendChild(h('div', { class: 'card' }, [h('h3', { text: 'Promotion Center' }),
-      h('p', { class: 'small', text: 'Ready-to-use post, script, flyer and email drafts for your campaign. Your campaign name, partner and goal are filled in for you. Copy what you need and change it to fit your class work.' }),
+      h('p', { class: 'small', text: 'Ready-to-use post, script, flyer and email drafts for your campaign. Your campaign name, partner, audience, main message and goal are filled in for you. Add your campaign dates. Copy what you need and change it to fit your class work.' }),
       h('a', { class: 'btn primary', href: promoHref(), text: 'Open the Promotion Center' })]));
+    box.appendChild(h('div', { class: 'card' }, [h('h3', { text: 'Campaign design board' }),
+      h('p', { class: 'small', text: 'Plan how your materials will look and sound: colors, a slogan, pictures, quotes and what you want people to learn.' }),
+      boardButton('Open the campaign design board', 'primary')]));
     var req = h('div', { class: 'card sel' }, [h('h3', { text: 'Class requirement: ' + kit.make.title }), h('p', { class: 'small', text: kit.make.intro })]);
     kit.make.fields.forEach(function (f) { field(req, 'make', f[0], f[1], f[2] === 'number' ? 'number' : 'area'); });
     box.appendChild(req);
@@ -836,12 +847,9 @@ import { KIT, kitFor, connectPrompts, activity } from '/js/subjects.js';
     if (shared) box.insertBefore(h('p', { class: 'notice', text: 'This is the one campaign for the whole class. Everyone who opens this class link works on the same campaign.' }), box.children[2]);
     if (state.partner) {
       box.appendChild(h('div', { class: 'card' }, [
-        h('h3', { text: 'My Vision Board' }),
-        h('p', { class: 'small', text: 'Your project has a vision board with pictures, quotes, ideas and milestones.' }),
-        h('button', { type: 'button', text: 'Open my vision board', onclick: function () {
-          // Let the newest changes reach the database first, so the board page finds this campaign.
-          store.whenSaved(1500).then(function () { location.href = '/vision.html?f=' + encodeURIComponent(fid); });
-        } })
+        h('h3', { text: 'Campaign design board' }),
+        h('p', { class: 'small', text: 'Plan the colors, slogan, pictures, quotes and milestones for your campaign materials.' }),
+        boardButton('Open the campaign design board')
       ]));
       box.appendChild(h('div', { class: 'card' }, [
         h('h3', { text: 'Learning Center (extra practice)' }),
