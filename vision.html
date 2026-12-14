@@ -88,13 +88,12 @@ import * as store from '/js/store.js';
   }
 
   // Find the fundraiser this board belongs to (the hub sends us here with ?f=ID).
-  var email = store.getTeacherEmail();
+  var hash = await store.getTeacherHash();
   var fid = new URLSearchParams(location.search).get('f') || '';
-  if (!email || !/^[A-Za-z0-9_-]{6,40}$/.test(fid)) {
+  if (!hash || !/^[A-Za-z0-9_-]{6,40}$/.test(fid)) {
     goHub('Your vision board belongs to a fundraiser. Open one in the hub first, then choose Open my vision board.');
     return;
   }
-  var hash = await store.hashEmail(email);
   app.appendChild(h('p', { text: 'Loading your board…', 'aria-live': 'polite' }));
   var hub;
   try { hub = await store.loadFundraiser(hash, fid); }

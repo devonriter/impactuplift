@@ -173,9 +173,8 @@ import * as store from '/js/store.js';
   }
 
   // ---- Who and which fundraiser ----
-  var email = store.getTeacherEmail();
-  if (!email) { msgBox('The Learning Center saves your work with a fundraiser. Open the hub, enter your teacher email and start a fundraiser first.'); return; }
-  var hash = await store.hashEmail(email);
+  var hash = await store.getTeacherHash();
+  if (!hash) { msgBox('The Learning Center saves your work with a fundraiser. Open the hub, enter your teacher email and start a fundraiser first.'); return; }
   var fid = new URLSearchParams(location.search).get('f') || '';
   if (!/^[A-Za-z0-9_-]{6,40}$/.test(fid)) fid = '';
   var docs = null, loadErr = false;
