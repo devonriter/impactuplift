@@ -50,106 +50,11 @@
 
 <script type="module">
 import * as store from '/js/store.js';
+import * as SUBJ from '/js/subjects.js';
 (async function () {
   // ---- The lessons ----
   // Every activity has a short lesson, a few questions, and a "use it on your fundraiser" question.
-  var SUBJECTS = [
-    { id: 'math', icon: '🧮', name: 'Math', blurb: 'Budgets, percentages and totals.', acts: [
-      { id: 'math1', title: 'Budget and percent of goal',
-        lesson: 'A budget lists what you expect to spend (costs) and what you expect to earn (sales). Profit = sales − costs. To find the percent of your goal, divide your profit by your goal and multiply by 100. These dollar amounts are practice numbers only. No real money is collected.',
-        calc: true,
-        fields: [
-          ['goal', 'Your practice goal in dollars (example: 500)', 'number'],
-          ['costs', 'Total practice costs in dollars (supplies, flyers, and so on)', 'number'],
-          ['sales', 'Total practice sales in dollars you expect', 'number'],
-          ['apply', 'Apply it: which cost could you lower, and how would that change your profit?', 'text']
-        ] },
-      { id: 'math2', title: 'Track your totals',
-        lesson: 'A running total adds each new amount to the sum so far. Tracking totals each day shows whether you are on pace. If your goal is 300 and you want to finish in 5 days, you need about 300 ÷ 5 = 60 per day.',
-        fields: [
-          ['days', 'How many days will your fundraiser run?', 'number'],
-          ['perday', 'Goal ÷ days: about how much do you need per day (practice dollars)?', 'number'],
-          ['apply', 'Apply it: write 3 daily totals for a practice week and say if you are on pace.', 'text']
-        ] }
-    ] },
-    { id: 'english', icon: '📖', name: 'English / Reading', blurb: 'Read, understand and persuade.', acts: [
-      { id: 'eng1', title: 'Read and explain',
-        lesson: 'Read this passage. "Many Detroit organizations help people find stable work and safe housing. Volunteers and fundraisers give these programs more room to grow." The main idea is the one big point the whole passage makes. Details are the small facts that support it.',
-        fields: [
-          ['main', 'What is the main idea of the passage?', 'text'],
-          ['detail', 'Write one detail that supports it.', 'text'],
-          ['apply', 'Apply it: read the "Our Partners" page and write one fact about your partner in your own words.', 'text']
-        ] },
-      { id: 'eng2', title: 'Write a persuasive announcement',
-        lesson: 'A persuasive announcement has a hook (grab attention), a reason (why it matters), and a call to action (what to do and when). Keep it short and respectful.',
-        fields: [
-          ['hook', 'Hook: write one opening sentence.', 'text'],
-          ['reason', 'Reason: why does your fundraiser matter?', 'text'],
-          ['cta', 'Call to action: what should people do, and when?', 'text']
-        ] }
-    ] },
-    { id: 'history', icon: '🌍', name: 'World History', blurb: 'Communities, poverty and how groups help.', acts: [
-      { id: 'his1', title: 'Community history',
-        lesson: 'Cities change over time. Jobs, housing, and transportation shape which neighborhoods grow and which struggle. Historians ask: what happened, why, and who was affected?',
-        fields: [
-          ['q', 'Write one question about the history of Detroit that you could research.', 'text'],
-          ['source', 'Name one kind of source you could use (library book, museum, official website).', 'text'],
-          ['apply', 'Apply it: how could knowing this history help you explain why your partner is needed?', 'text']
-        ] },
-      { id: 'his2', title: 'How organizations support communities',
-        lesson: 'Throughout history, groups such as religious communities, unions and neighborhood groups have helped people in need. Today, nonprofits do this work with donations, volunteers and partnerships.',
-        fields: [
-          ['how', 'Describe two ways an organization can support a community.', 'text'],
-          ['compare', 'How is a school fundraiser like or different from that kind of help?', 'text']
-        ] }
-    ] },
-    { id: 'science', icon: '🔬', name: 'Science', blurb: 'Sustainability, health and resources.', acts: [
-      { id: 'sci1', title: 'Responsible use of resources',
-        lesson: 'Sustainability means using resources so there is enough for the future. Reusing, reducing waste and choosing simple materials all help. Public health means keeping a whole community safe and healthy, for example with clean hygiene supplies.',
-        fields: [
-          ['waste', 'List 2 ways your fundraiser could create less waste.', 'text'],
-          ['health', 'How could your fundraiser keep people healthy and safe (clean hands, food safety)?', 'text']
-        ] },
-      { id: 'sci2', title: 'Test a prediction',
-        lesson: 'A hypothesis is a prediction you can test. Example: "If we post flyers two days early, then more people will come." You test it by collecting data and comparing.',
-        fields: [
-          ['hyp', 'Write an "If... then..." hypothesis about your fundraiser.', 'text'],
-          ['data', 'What data would you collect to test it?', 'text'],
-          ['apply', 'Apply it: how will you change your plan if the data surprises you?', 'text']
-        ] }
-    ] },
-    { id: 'art', icon: '🎨', name: 'Art', blurb: 'Posters, logos and promotion.', acts: [
-      { id: 'art1', title: 'Plan a fundraiser poster',
-        lesson: 'Good posters use contrast (dark on light), a clear focal point, large readable text, and a few colors. The most important words should be the biggest.',
-        fields: [
-          ['focal', 'What is the focal point (the first thing people should see)?', 'text'],
-          ['colors', 'Which 2 or 3 colors will you use, and why?', 'text'],
-          ['words', 'Write the exact words on your poster (no names or private details).', 'text']
-        ] },
-      { id: 'art2', title: 'Design a logo idea',
-        lesson: 'A logo is a simple symbol that people remember. Simple shapes work best, and it should still be clear when it is small.',
-        fields: [
-          ['shape', 'Describe your logo using simple shapes.', 'text'],
-          ['meaning', 'What does your logo mean for your fundraiser?', 'text']
-        ] }
-    ] },
-    { id: 'business', icon: '💼', name: 'Business', blurb: 'Marketing, planning and entrepreneurship.', acts: [
-      { id: 'bus1', title: 'Know your audience',
-        lesson: 'Marketing starts with knowing who you want to reach and what matters to them. The best message for classmates may be different from the best message for neighbors.',
-        fields: [
-          ['aud', 'Who is your main audience?', 'text'],
-          ['msg', 'What message would matter most to them?', 'text'],
-          ['where', 'Where or how will you reach them?', 'text']
-        ] },
-      { id: 'bus2', title: 'Project plan',
-        lesson: 'A project plan breaks a big goal into tasks, roles and deadlines. Entrepreneurs also think about risks: what could go wrong, and what is the backup plan?',
-        fields: [
-          ['tasks', 'List 3 tasks and when each is due.', 'text'],
-          ['roles', 'Which roles do you need, and how many people for each (for example "Promotion: 2 people")? Do not write names.', 'text'],
-          ['risk', 'What is one risk and your backup plan?', 'text']
-        ] }
-    ] }
-  ];
+  var SUBJECTS = SUBJ.SUBJECTS;
   var ALL = [];
   SUBJECTS.forEach(function (s) { s.acts.forEach(function (a) { a.subject = s.id; ALL.push(a); }); });
   var TOTAL = ALL.length;
@@ -173,9 +78,9 @@ import * as store from '/js/store.js';
   }
 
   // ---- Who and which fundraiser ----
-  var email = store.getTeacherEmail();
+  var email = await store.currentHash();
   if (!email) { msgBox('The Learning Center saves your work with a fundraiser. Open the hub, enter your teacher email and start a fundraiser first.'); return; }
-  var hash = await store.hashEmail(email);
+  var hash = await store.currentHash();
   var fid = new URLSearchParams(location.search).get('f') || '';
   if (!/^[A-Za-z0-9_-]{6,40}$/.test(fid)) fid = '';
   var docs = null, loadErr = false;

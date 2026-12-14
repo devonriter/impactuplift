@@ -8,6 +8,7 @@
 
 var SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 var EMAIL_KEY = 'fundraiserHub.teacherEmail.v1';
+var HASH_KEY = 'fundraiserHub.teacherHash.v1';
 var CONFIG_KEY = 'fundraiserHub.firebaseConfig.v1';
 
 // ---- Teacher email (kept in this browser only) ----
@@ -18,7 +19,14 @@ export function setTeacherEmail(email) {
   try { localStorage.setItem(EMAIL_KEY, email); } catch (e) {}
 }
 export function clearTeacherEmail() {
-  try { localStorage.removeItem(EMAIL_KEY); } catch (e) {}
+  try { localStorage.removeItem(EMAIL_KEY); localStorage.removeItem(HASH_KEY); } catch (e) {}
+}
+// A class link carries only the teacher's code (the SHA-256 hex), never the email.
+export function getTeacherHash() {
+  try { var h = localStorage.getItem(HASH_KEY) || ''; return /^[0-9a-f]{64}$/.test(h) ? h : ''; } catch (e) { return ''; }
+}
+export function setTeacherHash(h) {
+  try { localStorage.setItem(HASH_KEY, h); } catch (e) {}
 }
 export function normalizeEmail(email) { return String(email || '').trim().toLowerCase(); }
 export function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
@@ -28,6 +36,16 @@ export async function hashEmail(email) {
   var bytes = new TextEncoder().encode(normalizeEmail(email));
   var buf = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+}
+
+// The teacher's code for this browser: from a class link, or from the remembered email. '' if neither.
+export async function currentHash() {
+  var h = getTeacherHash();
+  if (h) return h;
+  var e = getTeacherEmail();
+  if (!e) return '';
+  h = await hashEmail(e); setTeacherHash(h);
+  return h;
 }
 
 // A 20-letter-and-number id, like Firestore's own auto-ids.
@@ -82,6 +100,23 @@ export function watchFundraisers(hash, cb) {
 export async function loadFundraiser(hash, id) {
   var c = await getDb();
   var snap = await c.fs.getDoc(c.fs.doc(c.db, 'teachers', hash, 'fundraisers', id));
+  return snap.exists() ? Object.assign({ id: snap.id }, snap.data()) : null;
+}
+
+// Classes sit beside the fundraisers at teachers/{hash}/classes/{classId}. Students only read them.
+export function watchClasses(hash, cb) {
+  var stopped = false, off = null;
+  getDb().then(function (c) {
+    if (stopped) return;
+    off = c.fs.onSnapshot(c.fs.collection(c.db, 'teachers', hash, 'classes'),
+      function (snap) { if (!stopped) cb(snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }), null); },
+      function (err) { if (!stopped) cb(null, err); });
+  }).catch(function (err) { if (!stopped) cb(null, err); });
+  return function () { stopped = true; if (off) off(); };
+}
+export async function loadClass(hash, id) {
+  var c = await getDb();
+  var snap = await c.fs.getDoc(c.fs.doc(c.db, 'teachers', hash, 'classes', id));
   return snap.exists() ? Object.assign({ id: snap.id }, snap.data()) : null;
 }
 

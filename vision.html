@@ -45,7 +45,7 @@
   <p><a href="/">← Back to Fundraiser Hub</a></p>
   <h1>My Vision Board</h1>
   <div class="notice" role="note">
-    <strong>Practice version.</strong> Your board is saved online with your fundraiser, so anyone who knows your teacher's email can see and edit it. Pictures come from the built-in picture list, so please do not use real photos. Use first names only.
+    <strong>Practice version.</strong> Your board is saved online with your fundraiser, so anyone who knows your teacher's email can see and edit it. Pictures come from the built-in picture list, so please do not use real photos. Do not type any names, not even first names.
   </div>
   <div id="app"></div>
 
@@ -88,13 +88,13 @@ import * as store from '/js/store.js';
   }
 
   // Find the fundraiser this board belongs to (the hub sends us here with ?f=ID).
-  var email = store.getTeacherEmail();
+  var email = await store.currentHash();
   var fid = new URLSearchParams(location.search).get('f') || '';
   if (!email || !/^[A-Za-z0-9_-]{6,40}$/.test(fid)) {
     goHub('Your vision board belongs to a fundraiser. Open one in the hub first, then choose Open my vision board.');
     return;
   }
-  var hash = await store.hashEmail(email);
+  var hash = await store.currentHash();
   app.appendChild(h('p', { text: 'Loading your board…', 'aria-live': 'polite' }));
   var hub;
   try { hub = await store.loadFundraiser(hash, fid); }
