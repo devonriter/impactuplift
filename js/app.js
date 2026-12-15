@@ -524,7 +524,7 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
       return box;
     }
     var info = linkInfo();
-    var dc = h('div', { class: 'card' }, linkBox(info, 'Share this link', shortOf()));
+    var dc = h('div', { class: 'card', id: 'link-section', tabindex: '-1' }, linkBox(info, 'Share this link', shortOf()));
     dc.insertBefore(h('p', { class: 'small', text: 'This site never takes money. Anyone who wants to give does it on ' + p.name + '\'s own page. Your short link counts how many people open it, then sends them to the donation page. Add the channel to the end to see where it worked: ?s=ig (Instagram), tt (TikTok), fb (Facebook), em (email), flyer, qr or text.' }), dc.children[1]);
     dc.appendChild(h('p', {}, [h('a', { class: 'btn', href: info.url, target: '_blank', rel: 'noopener', text: p.name + ' donation page (opens in a new tab)' })]));
     dc.appendChild(qrBlock(info));
@@ -954,6 +954,37 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
       }
     });
   }
+  // The Tools menu: one button in the top row that opens links to the extra tools.
+  function toolsMenu() {
+    var open = false;
+    var btn = h('button', { type: 'button', text: 'Tools ▾', 'aria-expanded': 'false', 'aria-controls': 'tools-menu', 'aria-haspopup': 'true' });
+    var list = h('div', { id: 'tools-menu', class: 'tools-list', hidden: 'hidden' });
+    var wrap = h('div', { class: 'tools-wrap' }, [btn, list]);
+    function setOpen(v, refocus) {
+      open = v;
+      btn.setAttribute('aria-expanded', v ? 'true' : 'false');
+      if (v) list.removeAttribute('hidden'); else list.setAttribute('hidden', 'hidden');
+      if (v) { document.addEventListener('click', outside, true); document.addEventListener('keydown', esc, true); }
+      else { document.removeEventListener('click', outside, true); document.removeEventListener('keydown', esc, true); if (refocus) btn.focus(); }
+    }
+    function outside(e) { if (!wrap.contains(e.target)) setOpen(false); }
+    function esc(e) { if (e.key === 'Escape') setOpen(false, true); }
+    function item(label, fn) { return h('button', { type: 'button', class: 'tools-item', text: label, onclick: function () { setOpen(false); fn(); } }); }
+    list.appendChild(item('Campaign design board', function () {
+      store.whenSaved(1500).then(function () { location.href = '/vision.html?f=' + encodeURIComponent(fid); });
+    }));
+    list.appendChild(item('Promotion Center', function () { location.href = promoHref(); }));
+    list.appendChild(item('Our link and QR code', function () {
+      go(4);
+      var t = document.getElementById('link-section');
+      if (t) { t.scrollIntoView(); t.focus(); }
+    }));
+    list.appendChild(item('Learning Center (extra practice)', function () {
+      store.whenSaved(1500).then(function () { location.href = '/learning.html?f=' + encodeURIComponent(fid); });
+    }));
+    btn.addEventListener('click', function () { setOpen(!open); });
+    return wrap;
+  }
   function renderRun() {
     watchDoc();
     var shared = curClass && curClass.mode === 'class';
@@ -963,20 +994,7 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
       stepper()
     ]);
     if (shared) box.insertBefore(h('p', { class: 'notice', text: 'This is the one campaign for the whole class. Everyone who opens this class link works on the same campaign.' }), box.children[2]);
-    if (state.partner) {
-      box.appendChild(h('div', { class: 'card' }, [
-        h('h3', { text: 'Campaign design board' }),
-        h('p', { class: 'small', text: 'Plan the colors, slogan, pictures, quotes and milestones for your campaign materials.' }),
-        boardButton('Open the campaign design board')
-      ]));
-      box.appendChild(h('div', { class: 'card' }, [
-        h('h3', { text: 'Learning Center (extra practice)' }),
-        h('p', { class: 'small', text: 'Practice math, reading, history, science, art and business skills. Your teacher reviews your work.' }),
-        h('button', { type: 'button', text: 'Open the Learning Center', onclick: function () {
-          store.whenSaved(1500).then(function () { location.href = '/learning.html?f=' + encodeURIComponent(fid); });
-        } })
-      ]));
-    }
+    box.children[0].appendChild(toolsMenu());
     box.appendChild(([stepPartner, stepConnect, stepPlan, stepMake, stepShare, stepReflect])[state.step]());
     box.appendChild(nav());
     return box;
