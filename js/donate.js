@@ -55,6 +55,60 @@
     return 'Reported by ' + (NAMES[partnerId] || 'the partner') + (niceDate(r.date) ? ' on ' + niceDate(r.date) : '');
   }
 
+  // ---- Click-counting short links (https://impactuplift.org/g/{linkId}) ----
+  // Each campaign has one short link. It counts a click, then sends the person to the donation page.
+  // Channel versions add ?s=ig, tt, fb, em, flyer, qr or text. Anything else counts as "other".
+  var SITE = 'https://impactuplift.org';
+  var CHANNELS = [['ig', 'Instagram'], ['tt', 'TikTok'], ['fb', 'Facebook'], ['em', 'Email'], ['flyer', 'Flyer'], ['qr', 'QR code'], ['text', 'Text message'], ['other', 'Other']];
+  var CLICK_NOTE = 'Clicks show how many people opened your link, not how many gave. Anyone can click more than once.';
+  function validLinkId(id) { return typeof id === 'string' && /^[A-Za-z0-9]{6,12}$/.test(id); }
+  function channelKey(s) { return CHANNELS.some(function (c) { return c[0] === s; }) ? s : 'other'; }
+  // The short link for a campaign, or '' if it does not have one yet. src is the channel (optional).
+  function shortLink(linkId, src) {
+    if (!validLinkId(linkId)) return '';
+    return SITE + '/g/' + linkId + (src && channelKey(src) === src && src !== 'other' ? '?s=' + src : '');
+  }
+  // What people should share: the short link when there is one, otherwise the donation page itself.
+  function shareUrl(linkId, info, src) { return shortLink(linkId, src) || (info && info.url) || ''; }
+  function clicksOf(rec) {
+    var c = obj(obj(rec).clicks), out = { total: 0, by: {} };
+    function n(v) { return typeof v === 'number' && isFinite(v) && v > 0 ? Math.floor(v) : 0; }
+    out.total = n(c.total);
+    CHANNELS.forEach(function (ch) { out.by[ch[0]] = n(c[ch[0]]); });
+    return out;
+  }
+  // Words like "42 clicks: Instagram 20, Flyer 12, Email 10".
+  function clickLine(c) {
+    var parts = CHANNELS.filter(function (ch) { return c.by[ch[0]] > 0; }).sort(function (a, b) { return c.by[b[0]] - c.by[a[0]]; })
+      .map(function (ch) { return ch[1] + ' ' + c.by[ch[0]]; });
+    return c.total + (c.total === 1 ? ' click' : ' clicks') + (parts.length ? ': ' + parts.join(', ') : '');
+  }
+  // Fills a box with the total, a small bar for each channel and the note. rec is a link record or null.
+  function paintClicks(box, rec, loaded) {
+    box.textContent = '';
+    function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+    if (!loaded) { box.appendChild(el('p', 'Loading clicks…', 'small')); return; }
+    var c = clicksOf(rec);
+    box.appendChild(el('div', c.total + (c.total === 1 ? ' click' : ' clicks'), 'points'));
+    if (!c.total) box.appendChild(el('p', 'No clicks yet. Share your link to see them show up here.'));
+    else {
+      var max = Math.max.apply(null, CHANNELS.map(function (ch) { return c.by[ch[0]]; }));
+      var ul = el('ul', '', ''); ul.style.cssText = 'list-style:none;padding:0;margin:8px 0';
+      CHANNELS.forEach(function (ch) {
+        var n = c.by[ch[0]]; if (!n) return;
+        var li = el('li', '', ''); li.style.cssText = 'display:flex;align-items:center;gap:8px;margin:4px 0';
+        var lab = el('span', ch[1], ''); lab.style.cssText = 'min-width:6.5em';
+        var bar = el('span', '', 'progress'); bar.style.cssText = 'flex:1;display:block'; bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', ch[1] + ': ' + n + ' clicks');
+        var fill = el('span', '', ''); fill.style.width = Math.max(4, Math.round(n / max * 100)) + '%'; bar.appendChild(fill);
+        li.appendChild(lab); li.appendChild(bar); li.appendChild(el('strong', String(n), ''));
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      box.appendChild(el('p', clickLine(c), 'small'));
+    }
+    box.appendChild(el('p', CLICK_NOTE, 'small'));
+  }
+
   // Draws a QR code for text into a square of `size` pixels at (x, y). Returns false if it can't be made.
   function drawQR(ctx, text, x, y, size) {
     if (typeof qrcode !== 'function') return false;
@@ -102,5 +156,5 @@
   }
 
   window.Donate = { OFFICIAL: OFFICIAL, NAMES: NAMES, NO_TRACK: NO_TRACK, validLink: validLink, resolve: resolve, label: label, raisedOf: raisedOf, money: money,
-    niceDate: niceDate, today: today, goalAmount: goalAmount, reportedBy: reportedBy, drawQR: drawQR, qrCanvas: qrCanvas, downloadCanvas: downloadCanvas, printCanvas: printCanvas };
+    niceDate: niceDate, today: today, goalAmount: goalAmount, reportedBy: reportedBy, drawQR: drawQR, SITE: SITE, CHANNELS: CHANNELS, CLICK_NOTE: CLICK_NOTE, validLinkId: validLinkId, channelKey: channelKey, shortLink: shortLink, shareUrl: shareUrl, clicksOf: clicksOf, clickLine: clickLine, paintClicks: paintClicks, qrCanvas: qrCanvas, downloadCanvas: downloadCanvas, printCanvas: printCanvas };
 })();

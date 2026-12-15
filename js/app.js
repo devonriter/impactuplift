@@ -45,7 +45,7 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
   // ---- A campaign's state ----
   function freshCamp() { return { learn: {}, connect: {}, plan: {}, make: {}, share: {}, reflect: {}, act: {}, ready: false }; }
   function fresh() {
-    return { step: 0, partner: '', classId: '', approval: 'none', approved: false, feedback: {}, camp: freshCamp(), report: {}, link: '', raised: null };
+    return { step: 0, partner: '', classId: '', approval: 'none', approved: false, feedback: {}, camp: freshCamp(), report: {}, link: '', raised: null, linkId: '' };
   }
   function obj(x) { return x && typeof x === 'object' && !Array.isArray(x) ? Object.assign({}, x) : {}; }
   // Turns a saved fundraiser (new campaign, old fundraiser, or old browser progress) into the app's state.
@@ -64,6 +64,7 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
     if (c && typeof c === 'object') {
       f.link = typeof c.link === 'string' ? c.link : '';
       f.raised = D.raisedOf(c);
+      f.linkId = D.validLinkId(c.linkId) ? c.linkId : '';
     }
     if (c && typeof c === 'object' && c.v === 1) {
       f.step = Math.min(LAST, step);
@@ -84,12 +85,62 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
   function partnerOf(id) { return find(PARTNERS, id); }
   // Which donation link this campaign uses: the group's own link, then the class link, then the partner's official page.
   function linkInfo() { return D.resolve(state.partner, getCls(state.classId), { link: state.link }); }
-  function linkBox(info, title) {
-    var els = [h('h3', { text: title || 'Donation link' }),
-      h('p', {}, [h('span', { class: 'pill ' + (info.tracked ? 'approved' : 'pending'), text: D.label(info) })]),
-      h('p', { class: 'link' }, [h('a', { href: info.url, target: '_blank', rel: 'noopener', text: info.url })])];
+  // The short link people should share (it counts clicks), or the donation page itself if there is no short link yet.
+  function shortOf(src) { return D.shareUrl(state.linkId, linkInfo(), src); }
+  function linkBox(info, title, short) {
+    var els = [h('h3', { text: title || 'Donation link' })];
+    if (short && short !== info.url) {
+      els.push(h('p', {}, [h('span', { class: 'pill approved', text: 'Click-counting link' })]));
+      els.push(h('p', { class: 'link' }, [h('a', { href: short, target: '_blank', rel: 'noopener', text: short })]));
+      els.push(h('p', { class: 'small' }, [h('span', { class: 'pill ' + (info.tracked ? 'approved' : 'pending'), text: D.label(info) }), ' It sends people to: ' + info.url]));
+    } else {
+      els.push(h('p', {}, [h('span', { class: 'pill ' + (info.tracked ? 'approved' : 'pending'), text: D.label(info) })]));
+      els.push(h('p', { class: 'link' }, [h('a', { href: info.url, target: '_blank', rel: 'noopener', text: info.url })]));
+    }
     if (!info.tracked) els.push(h('p', { class: 'small', text: D.NO_TRACK }));
     return els;
+  }
+  // ---- Click counts (live). One watcher per link; every box on the page for it is repainted in place. ----
+  var linkRecs = {}, linkStops = {}, clickBoxes = [];
+  function watchClicks(id) {
+    if (!D.validLinkId(id) || linkStops[id]) return;
+    linkStops[id] = store.watchLink(id, function (rec, err) {
+      if (err) { delete linkRecs[id]; return; }
+      linkRecs[id] = rec || {};
+      paintBoxes(id);
+    });
+  }
+  function paintBoxes(id) {
+    clickBoxes = clickBoxes.filter(function (b) { return b.el.isConnected; });
+    clickBoxes.forEach(function (b) { if (b.id === id) D.paintClicks(b.el, linkRecs[id], true); });
+  }
+  function clicksBox(id) {
+    var el = h('div', { class: 'clicks', 'aria-live': 'polite' });
+    if (!D.validLinkId(id)) { el.appendChild(h('p', { text: 'Your click-counting link is being made. Clicks will show up here.' })); return el; }
+    clickBoxes.push({ id: id, el: el });
+    D.paintClicks(el, linkRecs[id], !!linkRecs[id]);
+    watchClicks(id);
+    return el;
+  }
+  function clicksCard(id, heading) {
+    return h('div', { class: 'card' }, [h('h3', { text: heading || 'Clicks on your link' }), clicksBox(id)]);
+  }
+  // Every campaign gets one link record. New and first-opened campaigns make theirs here.
+  var linkBusy = {};
+  function ensureLink() {
+    if (view !== 'run' || !fid || !hash || state.linkId || linkBusy[fid]) return;
+    var myFid = fid, shared = !!state.classId && state.classId === fid;
+    linkBusy[myFid] = true;
+    store.createLink(hash, myFid, shared).then(function (id) {
+      if (fid === myFid && view === 'run') {
+        state.linkId = id;
+        if (isNew) save();
+        else store.saveFundraiser(hash, myFid, { campaign: { linkId: id } });
+        render();
+      } else if (!isNew) {
+        store.saveFundraiser(hash, myFid, { campaign: { linkId: id } });
+      }
+    }).catch(function () {}).then(function () { delete linkBusy[myFid]; });
   }
   // The total the partner reported through our link, as a bar toward the goal when the goal has a dollar amount.
   function raisedCard(raised, partnerId, goalText, heading) {
@@ -107,7 +158,7 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
   }
   // QR code for the donation link, with download and print buttons.
   function qrBlock(info) {
-    var cv = D.qrCanvas(info.url, 'Scan to give');
+    var cv = D.qrCanvas(shortOf('qr') || info.url, 'Scan to give');
     var wrap = h('div', {}, [h('h3', { text: 'QR code for your donation link' })]);
     if (!cv) { wrap.appendChild(h('p', { class: 'small', text: 'We could not make a QR code for this link. You can still share the link above.' })); return wrap; }
     cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'QR code that opens your donation link'); cv.style.cssText = 'max-width:240px;height:auto;border:2px solid #d1d5db;border-radius:8px';
@@ -133,6 +184,7 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
     var doc = { title: titleOf(), partner: state.partner, idea: 'campaign', step: state.step,
       campaign: { v: 1, learn: c.learn, connect: c.connect, plan: c.plan, make: c.make, share: c.share, reflect: c.reflect, act: c.act, ready: !!c.ready },
       report: Object.assign({}, state.report, { submitted: !!c.reflect.done }) };
+    if (state.linkId) doc.campaign.linkId = state.linkId;
     // The class is set once, when the campaign is created. After that only the teacher can move it.
     if (isNew && state.classId) doc.classId = state.classId;
     return Object.assign(doc, extra || {});
@@ -412,6 +464,7 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
     if ((p.message || '').trim()) q.set('message', p.message.trim().slice(0, 160));
     var info = linkInfo();
     if (info.url) { q.set('dl', info.url); q.set('tr', info.tracked ? '1' : '0'); }
+    if (state.linkId) q.set('ln', state.linkId);
     return '/promo.html?' + q.toString();
   }
   function boardButton(label, cls) {
@@ -423,7 +476,7 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
   function stepMake() {
     var kit = currentKit();
     var box = h('div', {}, [h('h2', { text: HEADINGS[3] })]);
-    if (state.partner) box.appendChild(h('div', { class: 'card' }, linkBox(linkInfo(), 'The donation link your materials will use')));
+    if (state.partner) box.appendChild(h('div', { class: 'card' }, linkBox(linkInfo(), 'The link your materials will use', shortOf())));
     box.appendChild(h('div', { class: 'card' }, [h('h3', { text: 'Promotion Center' }),
       h('p', { class: 'small', text: 'Ready-to-use post, script, flyer and email drafts for your campaign. Your campaign name, partner, audience, main message and goal are filled in for you. Add your campaign dates. Copy what you need and change it to fit your class work.' }),
       h('a', { class: 'btn primary', href: promoHref(), text: 'Open the Promotion Center' })]));
@@ -471,11 +524,12 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
       return box;
     }
     var info = linkInfo();
-    var dc = h('div', { class: 'card' }, linkBox(info, 'Share this donation link'));
-    dc.insertBefore(h('p', { class: 'small', text: 'This site never takes money. Anyone who wants to give does it on ' + p.name + '\'s own page. A tracking link lets the partner count the gifts that came from your class.' }), dc.children[1]);
+    var dc = h('div', { class: 'card' }, linkBox(info, 'Share this link', shortOf()));
+    dc.insertBefore(h('p', { class: 'small', text: 'This site never takes money. Anyone who wants to give does it on ' + p.name + '\'s own page. Your short link counts how many people open it, then sends them to the donation page. Add the channel to the end to see where it worked: ?s=ig (Instagram), tt (TikTok), fb (Facebook), em (email), flyer, qr or text.' }), dc.children[1]);
     dc.appendChild(h('p', {}, [h('a', { class: 'btn', href: info.url, target: '_blank', rel: 'noopener', text: p.name + ' donation page (opens in a new tab)' })]));
     dc.appendChild(qrBlock(info));
     box.appendChild(dc);
+    box.appendChild(clicksCard(state.linkId, 'Clicks on your link'));
     box.appendChild(raisedCard(state.raised, p.id, state.camp.plan.goal));
     box.appendChild(h('p', { class: 'small', text: 'You cannot type donation totals. The partner reports them and your teacher adds them, so everyone sees the same numbers. We never show who gave.' }));
     return box;
@@ -498,6 +552,11 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
     var subj = c && c.subject ? c.subject : kit.name;
     field(f, 'reflect', 'learned', 'What did you learn in ' + subj + ' by doing this campaign?', 'area');
     field(f, 'reflect', 'worked', 'What worked?', 'area');
+    if (state.linkId) {
+      f.appendChild(h('p', { class: 'small', text: 'Your link clicks so far:' }));
+      f.appendChild(clicksBox(state.linkId));
+      field(f, 'reflect', 'channel', 'Which channel brought the most clicks? Why do you think it worked?', 'area');
+    }
     field(f, 'reflect', 'change', 'What would you change next time?', 'area');
     box.appendChild(f);
     var r = state.camp.reflect, ok = filled(r, ['learned', 'worked', 'change']);
@@ -686,6 +745,7 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
         ['Steps finished', cr.done + ' of 6']];
       var dl = h('dl', {}); rows.forEach(function (r) { dl.appendChild(h('dt', { text: r[0] })); dl.appendChild(h('dd', { text: r[1] })); });
       dash = h('div', { class: 'card dash' }, [dl, raisedCard(s.raised, s.partner, s.camp.plan.goal),
+        s.linkId ? clicksCard(s.linkId, 'Clicks on our link') : null,
         h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 6, 'aria-valuenow': cr.done, 'aria-label': 'Steps finished' }, [h('span', { style: 'width:' + Math.round(cr.done / 6 * 100) + '%' })]),
         h('div', { class: 'row' }, [h('button', { type: 'button', class: 'primary', text: 'View Details', onclick: function () { openCampaign(f); } })])]);
     } else {
@@ -931,6 +991,7 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
     if (view !== 'run' && docStop) { docStop(); docStop = null; docFor = ''; }
     showStatus();
     app.appendChild({ home: renderHome, email: renderEmail, classes: renderClasses, list: renderList, run: renderRun, loading: renderLoading }[view]());
+    ensureLink();
   }
   function goHome(e, hashId) {
     if (e) e.preventDefault();

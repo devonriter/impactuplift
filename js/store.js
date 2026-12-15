@@ -144,6 +144,66 @@ export async function loadFundraiser(hash, id) {
   return snap.exists() ? Object.assign({ id: snap.id }, snap.data()) : null;
 }
 
+// ---- Click-counting links (links/{linkId}) ----
+var CLICK_KEYS = ['total', 'ig', 'tt', 'fb', 'em', 'flyer', 'qr', 'text', 'other'];
+var ID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+function randomLinkId() {
+  var bytes = crypto.getRandomValues(new Uint8Array(8));
+  return Array.from(bytes).map(function (b) { return ID_CHARS[b % ID_CHARS.length]; }).join('');
+}
+// A "whole class" campaign is shared by many students, so its link id comes from the campaign itself
+// (the same every time). That way everyone ends up with the one link instead of making several.
+async function fixedLinkId(hash, fid) {
+  var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('link:' + hash + ':' + fid));
+  return Array.from(new Uint8Array(buf).slice(0, 8)).map(function (b) { return ID_CHARS[b % ID_CHARS.length]; }).join('');
+}
+// Makes the link record for a campaign and returns its id. The record holds only the teacher code,
+// the campaign id and click counts. Nothing about the people who click.
+export async function createLink(hash, fid, shared) {
+  var c = await getDb(), fs = c.fs;
+  for (var tries = 0; tries < 4; tries++) {
+    var id = shared ? await fixedLinkId(hash, fid) : randomLinkId();
+    var zero = {}; CLICK_KEYS.forEach(function (k) { zero[k] = 0; });
+    try {
+      await fs.setDoc(fs.doc(c.db, 'links', id), { t: hash, f: fid, clicks: zero, createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() });
+      return id;
+    } catch (err) {
+      if (!(err && err.code === 'permission-denied')) throw err;
+      // The id may already exist. For a shared campaign that is the link we want.
+      if (shared) {
+        var rec = await loadLink(id);
+        if (rec && rec.t === hash && rec.f === fid) return id;
+        throw err;
+      }
+    }
+  }
+  throw new Error('Could not make a link');
+}
+export async function loadLink(id) {
+  var c = await getDb();
+  var snap = await c.fs.getDoc(c.fs.doc(c.db, 'links', id));
+  return snap.exists() ? snap.data() : null;
+}
+// Calls cb(record or null, null) now and whenever the clicks change. Returns a stop function.
+export function watchLink(id, cb) {
+  var stopped = false, off = null;
+  getDb().then(function (c) {
+    if (stopped) return;
+    off = c.fs.onSnapshot(c.fs.doc(c.db, 'links', id),
+      function (snap) { if (!stopped) cb(snap.exists() ? snap.data() : null, null); },
+      function (err) { if (!stopped) cb(null, err); });
+  }).catch(function (err) { if (!stopped) cb(null, err); });
+  return function () { stopped = true; if (off) off(); };
+}
+// Adds one click to the total and to one channel. Nothing else is saved.
+export async function addClick(id, channel) {
+  var c = await getDb(), fs = c.fs;
+  var key = CLICK_KEYS.indexOf(channel) > 0 ? channel : 'other';
+  var data = { updatedAt: fs.serverTimestamp(), 'clicks.total': fs.increment(1) };
+  data['clicks.' + key] = fs.increment(1);
+  await fs.updateDoc(fs.doc(c.db, 'links', id), data);
+}
+
 // ---- Writing (queued, so a lost connection never loses changes) ----
 var queue = new Map();      // "hash/collection/id" -> { fields, create }
 var inflight = 0;

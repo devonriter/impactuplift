@@ -108,9 +108,12 @@
   if (!PARTNERS[el.partner.value]) el.partner.value = 'bwd';
   // The campaign steps pass the donation link to use (the group's tracking link, the class link or the official page).
   // It is used exactly as it was sent. If someone switches partner here, that partner's official page is used instead.
+  var linkId = Donate.validLinkId(q.get('ln')) ? q.get('ln') : '';
   var passed = Donate.validLink(q.get('dl')), passedTracked = q.get('tr') === '1', passedPartner = el.partner.value;
-  function linkNow() {
+  // src is the channel (ig, tt, fb, em, flyer, qr). With the campaign's short link, each channel gets its own version so clicks can be counted by channel.
+  function linkNow(src) {
     var p = PARTNERS[el.partner.value] || PARTNERS.bwd;
+    if (linkId && el.partner.value === passedPartner) return { url: Donate.shortLink(linkId, src), tracked: passed ? passedTracked : false, short: true, dest: passed };
     if (passed && el.partner.value === passedPartner) return { url: passed, tracked: passedTracked };
     return { url: p.url, tracked: false };
   }
@@ -120,7 +123,7 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
     return m && MONTHS[+m[2] - 1] ? MONTHS[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1] : '';
   }
-  function vals() {
+  function vals(src) {
     var p = PARTNERS[el.partner.value] || PARTNERS.bwd;
     function v(k, ph) { return el[k].value.trim() || '[' + ph + ']'; }
     var s0 = niceDate(el.start.value), e0 = niceDate(el.end.value);
@@ -130,7 +133,7 @@
       start: s0 || '[START DATE]', end: e0 || '[END DATE]', window: (s0 || '[START DATE]') + ' to ' + (e0 || '[END DATE]'),
       windowSet: !!(s0 && e0),
       goal: el.goal.value.trim(), school: el.school.value.trim(),
-      partner: p.name, link: linkNow().url, ptag: p.tag
+      partner: p.name, link: linkNow(src).url, ptag: p.tag
     };
   }
   function fill(t, d) {
@@ -256,9 +259,9 @@
     if (d.goal) y = wrap(ctx, 'Our goal: ' + d.goal, 540, y + 60, 900, 62, 2);
     if (el.message.value.trim() && y < 900) { ctx.font = 'italic 500 42px system-ui, sans-serif'; wrap(ctx, '“' + el.message.value.trim() + '”', 540, y + 56, 900, 54, 2); ctx.font = '600 48px system-ui, sans-serif'; }
     // Bottom: a QR code for the donation link on the left, words on the right.
-    var info = linkNow(), hasQR = false;
+    var info = linkNow('flyer'), hasQR = false;
     ctx.fillStyle = '#ffffff'; ctx.fillRect(54, 1018, 252, 252);
-    hasQR = Donate.drawQR(ctx, info.url, 60, 1024, 240);
+    hasQR = Donate.drawQR(ctx, linkNow('qr').url, 60, 1024, 240);
     ctx.textAlign = 'left';
     ctx.fillStyle = s.accent; ctx.font = '800 54px system-ui, sans-serif';
     ctx.fillText(hasQR ? 'Scan to give' : 'Give online', 340, 1075);
@@ -324,7 +327,7 @@
       li.appendChild(b); tabs.appendChild(li);
     });
     var s = SECTIONS.filter(function (x) { return x.id === current; })[0];
-    var d = vals();
+    var d = vals(current);
     d.goalLine = goalLine(d);
     content.textContent = '';
     content.setAttribute('aria-labelledby', 'tab-' + s.id);
@@ -350,7 +353,7 @@
     a.href = info.url; a.textContent = info.url;
     lab.textContent = info.tracked ? 'Tracked link' : 'Not tracked yet';
     lab.className = 'pill ' + (info.tracked ? 'yes' : 'no');
-    document.getElementById('donnote').textContent = info.tracked ? 'Every post, email and flyer below uses this link. Do not change it.' : Donate.NO_TRACK;
+    document.getElementById('donnote').textContent = (info.short ? 'This short link counts clicks, then sends people to ' + (info.dest || 'the partner\u2019s official page') + '. Each tab adds its own ending (like ?s=ig) so you can see which channel worked. ' : '') + (info.tracked ? 'Every post, email and flyer below uses this link. Do not change it.' : Donate.NO_TRACK);
   }
   KEYS.forEach(function (k) {
     el[k].addEventListener('input', function () {
