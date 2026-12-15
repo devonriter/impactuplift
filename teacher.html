@@ -392,6 +392,14 @@ import { kitFor, connectPrompts } from '/js/subjects.js';
     var dateIn = h('input', { id: 'gd-' + f.id, type: 'date' });
     dateIn.value = raised && raised.date ? raised.date : D.today();
     var dmsg = h('p', { class: 'msg', 'aria-live': 'polite' });
+    if (D.validLinkId(camp.linkId)) {
+      var cbox = h('div', { class: 'clicks', 'aria-live': 'polite' });
+      D.paintClicks(cbox, null, false);
+      var lid = camp.linkId;
+      store.loadLink(lid).then(function (rec) { D.paintClicks(cbox, rec || {}, true); }, function () { cbox.textContent = 'Could not load the clicks right now.'; });
+      card.appendChild(h('h3', { text: 'Clicks on this group\u2019s link' }));
+      card.appendChild(cbox);
+    }
     card.appendChild(h('details', { open: !!(camp.link || raised) }, [h('summary', { text: 'Donation link and what was raised' }),
       h('p', {}, [h('span', { class: 'pill ' + (info.tracked ? 'approved' : 'pending'), text: D.label(info) }),
         ' ' + (info.source === 'group' ? 'This group\u2019s own link is used.' : info.source === 'class' ? 'The class link is used.' : D.NO_TRACK)]),
