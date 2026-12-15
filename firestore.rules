@@ -73,5 +73,40 @@ service cloud.firestore {
                             && validClass();
       allow delete: if false;
     }
+    // Click-counting links (Devon decided this on Dec 14, 2026). /g/{linkId} on the site reads
+    // this record, adds one click, and sends the visitor to the partner's donation page. Only
+    // counts are stored: no names, IP addresses or anything about the person who clicked.
+    match /links/{linkId} {
+      function srcOk(n, o, k) {
+        return n[k] is int && (n[k] == o[k] || n[k] == o[k] + 1);
+      }
+      function zeroClicks(c) {
+        return c.keys().hasOnly(['total', 'ig', 'tt', 'fb', 'em', 'flyer', 'qr', 'text', 'other'])
+          && c.keys().hasAll(['total', 'ig', 'tt', 'fb', 'em', 'flyer', 'qr', 'text', 'other'])
+          && c.total == 0 && c.ig == 0 && c.tt == 0 && c.fb == 0 && c.em == 0
+          && c.flyer == 0 && c.qr == 0 && c.text == 0 && c.other == 0;
+      }
+      allow get: if true;
+      allow list: if false;
+      allow create: if linkId.matches('^[A-Za-z0-9]{6,12}$')
+        && request.resource.data.keys().hasOnly(['t', 'f', 'clicks', 'createdAt', 'updatedAt'])
+        && request.resource.data.t is string && request.resource.data.t.matches('^[0-9a-f]{64}$')
+        && request.resource.data.f is string && request.resource.data.f.matches('^[A-Za-z0-9_-]{6,40}$')
+        && request.resource.data.clicks is map && zeroClicks(request.resource.data.clicks)
+        && request.resource.data.updatedAt == request.time;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicks', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.clicks.keys().hasOnly(['total', 'ig', 'tt', 'fb', 'em', 'flyer', 'qr', 'text', 'other'])
+        && request.resource.data.clicks.total == resource.data.clicks.total + 1
+        && srcOk(request.resource.data.clicks, resource.data.clicks, 'ig')
+        && srcOk(request.resource.data.clicks, resource.data.clicks, 'tt')
+        && srcOk(request.resource.data.clicks, resource.data.clicks, 'fb')
+        && srcOk(request.resource.data.clicks, resource.data.clicks, 'em')
+        && srcOk(request.resource.data.clicks, resource.data.clicks, 'flyer')
+        && srcOk(request.resource.data.clicks, resource.data.clicks, 'qr')
+        && srcOk(request.resource.data.clicks, resource.data.clicks, 'text')
+        && srcOk(request.resource.data.clicks, resource.data.clicks, 'other');
+      allow delete: if false;
+    }
   }
 }
