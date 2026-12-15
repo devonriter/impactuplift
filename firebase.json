@@ -59,6 +59,12 @@
         "destination": "/",
         "type": 301
       }
+    ],
+    "rewrites": [
+      {
+        "source": "/g/**",
+        "destination": "/give.html"
+      }
     ]
   }
 }
