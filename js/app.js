@@ -789,7 +789,9 @@ var D = window.Donate;   // donation link helpers (/js/donate.js)
     var sk = h('div', {}); sk.innerHTML = '<svg viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g fill="#134e4a"><rect x="0" y="40" width="30" height="30"/><rect x="34" y="20" width="26" height="50"/><rect x="64" y="35" width="36" height="35"/><rect x="104" y="8" width="24" height="62"/><rect x="132" y="30" width="40" height="40"/><rect x="176" y="15" width="30" height="55"/><rect x="210" y="38" width="36" height="32"/><rect x="250" y="2" width="26" height="68"/><rect x="280" y="28" width="38" height="42"/><rect x="322" y="18" width="30" height="52"/><rect x="356" y="36" width="44" height="34"/></g></svg>';
     mission.appendChild(sk);
 
-    return h('div', {}, [hero,
+    var hp = h('figure', { 'data-photo': 'home' });
+    if (window.ImpactPhotos) window.ImpactPhotos.fill(h('div', {}, [hp]));
+    return h('div', {}, [hero, hp,
       h('h2', { class: 'section-title', id: 'partners', text: 'Explore Our Partners' }), partners,
       h('h2', { class: 'section-title', text: 'Your campaign journey' }), journey,
       h('h2', { class: 'section-title', id: 'ideas', tabindex: '-1', text: 'Example Campaigns by Subject' }), ideas, viewAll,
